@@ -44,4 +44,4 @@
 
 * 2026-04-28: [pam서열 파괴 실험](../tree/3D_simulation/docs/dev_reports/Nagative_test.md)
 
-* 2026-04-28: [단백질-DNA 결합 확인 테스트](../tree/3D_simulation/docs/dev_reports/protein_DNA_binding_Test.md)
+* 2026-04-30: [단백질-DNA 결합 확인 테스트](../tree/3D_simulation/docs/dev_reports/protein_DNA_binding_Test.md)
