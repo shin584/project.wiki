@@ -38,5 +38,6 @@
 
 * 2026-04-25: [도메인 분할 테스트](../tree/3D_simulation/docs/dev_reports/domain_segmentation.md)
 
-* 2026-04-27: [Cas12a 시뮬레이션](../tree/3D_simulation/docs/dev_reports/Cas12a_simulation_result.md)
+* 2026-04-26: [리사이클 옵션 테스트](../tree/3D_simulation/docs/dev_reports/recycle_test.md)
 
+* 2026-04-27: [Cas12a 시뮬레이션](../tree/3D_simulation/docs/dev_reports/Cas12a_simulation_result.md)
