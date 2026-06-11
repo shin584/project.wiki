@@ -27,4 +27,4 @@
 * **`iptm`:** 체인과 체인 사이 결합 인터페이스의 신뢰도를 나타내는 지표입니다.
 * **`clash`:** 예측된 구조에서 체인 간 원자 충돌이 발생했는지 여부를 나타내는 지표입니다.
 
-# [모델 설치 후 서버 상태](docs/dev_reports/server_state_after_modelsetting.md)
+# [모델 설치 후 서버 상태](../tree/3D_simulation/docs/dev_reports/server_state_after_modelsetting.md)
