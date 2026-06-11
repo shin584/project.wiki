@@ -1,3 +1,4 @@
+## 데이터셋 출처
 # SpCas9 데이터
 kim_2020_table_s8.xlsx
 Prediction of the sequence-specific cleavage activity of Cas9 variants - 2020년 연세대학교 김형범 교수 연구팀이 Nature Biotechnology에 발표한 논문
@@ -15,3 +16,5 @@ Supplementary_Table_1_Saureus_model_input.csv
 Orthologous CRISPR–Cas9 enzymes for combinatorial genetic screens - 2018년 미국 브로드 연구소 연구팀이 Nature Biotechnology에 발표한 논문
 Fadi J Najm, Christine Strand, Katherine F Donovan, Mudra Hegde, Kendall R Sanson, Emma W Vaimberg, Meagan E Sullender, Ella Hartenian, Zohra Kalani, Nicolo Fusi, Jennifer Listgarten, Scott T Younger, Bradley E Bernstein, David E Root & John G Doench 
 https://www.nature.com/articles/nbt.4048
+
+--- 
