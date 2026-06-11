@@ -31,3 +31,5 @@
 
 # 테스트 로그
 ## [1. 모델 설치 후 서버 상태](../tree/3D_simulation/docs/dev_reports/server_state_after_modelsetting.md)
+
+## [2. Chai-1 초기 테스트](../tree/3D_simulation/docs/dev_reports/Chai‐1_initial_test.md)
