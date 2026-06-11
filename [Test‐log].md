@@ -41,3 +41,6 @@
 * 2026-04-26: [리사이클 옵션 테스트](../tree/3D_simulation/docs/dev_reports/recycle_test.md)
 
 * 2026-04-27: [Cas12a 시뮬레이션](../tree/3D_simulation/docs/dev_reports/Cas12a_simulation_result.md)
+
+* 2026-04-28: [pam서열 파괴 실험](../tree/3D_simulation/docs/dev_reports/Nagative_test.md)
+
