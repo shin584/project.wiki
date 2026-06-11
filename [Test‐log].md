@@ -36,4 +36,7 @@
 
 * 2026-04-23: [파싱테스트](../tree/3D_simulation/docs/dev_reports/pasing_Test.md)
 
-* 2026-05-01: [실제 Cas12a 단백질 시뮬레이션](../tree/3D_simulation/docs/dev_reports/Cas12a_simulation_result.md)
+* 2026-04-25: [도메인 분할 테스트](../tree/3D_simulation/docs/dev_reports/domain_segmentation.md)
+
+* 2026-04-27: [Cas12a 시뮬레이션](../tree/3D_simulation/docs/dev_reports/Cas12a_simulation_result.md)
+
