@@ -52,3 +52,6 @@
 
 ## 테스트 로그
 * 2026-05-06: [데이터 전처리 및 학습 라벨 조합에 따른 모델 성능 테스트](../tree/1D_models/models/SaCas9_model/document/label_combination_test.md)
+
+# DNABERT 임베딩벡터 학습 능력 테스트
+* 2026-05-07: [DNABERT로 추출한 임베딩 벡터의 학습 유용성 테스트](../tree/1D_models/models/SaCas9_model/document/DNABERT_Tset.md)
