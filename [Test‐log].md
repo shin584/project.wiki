@@ -1,4 +1,4 @@
-# 시뮬레이션 테스트 목적 및 설정
+# 시뮬레이션 테스트
 ## 테스트 해석
 
 ### 1. 테스트 핵심 목적
@@ -45,3 +45,10 @@
 * 2026-04-28: [pam서열 파괴 실험](../tree/3D_simulation/docs/dev_reports/Nagative_test.md)
 
 * 2026-04-30: [단백질-DNA 결합 확인 테스트](../tree/3D_simulation/docs/dev_reports/protein_DNA_binding_Test.md)
+
+---
+
+# 데이터 전처리 및 학습 라벨 조합에 따른 모델 성능 테스트
+
+## 테스트 로그
+* 2026-05-06: [데이터 전처리 및 학습 라벨 조합에 따른 모델 성능 테스트](../tree/1D_models/models/SaCas9_model/document/label_combination_test.md)
