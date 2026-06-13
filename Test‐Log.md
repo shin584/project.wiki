@@ -55,3 +55,9 @@
 
 # DNABERT 임베딩벡터 학습 능력 테스트
 * 2026-05-07: [DNABERT로 추출한 임베딩 벡터의 학습 유용성 테스트](../tree/1D_models/models/SaCas9_model/document/DNABERT_Tset.md)
+
+---
+
+# SaCas9 파인튜닝 테스트
+
+## 2026-05-18: [프리트레이닝 결과](../tree/1D_models/models/SaCas9_model/document/pretraining_by_SpCas9.md)
