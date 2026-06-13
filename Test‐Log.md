@@ -60,4 +60,4 @@
 
 # SaCas9 파인튜닝 테스트
 
-## 2026-05-18: [프리트레이닝 결과](../tree/1D_models/models/SaCas9_model/document/pretraining_by_SpCas9.md)
+* 2026-05-18: [프리트레이닝 결과](../tree/1D_models/models/SaCas9_model/document/pretraining_by_SpCas9.md)
