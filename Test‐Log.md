@@ -65,3 +65,4 @@
 * 2026-05-15: [데이터셋 구성 테스트2](../tree/1D_models/models/SaCas9_model/document/dataset_test2.md)
 * 2026-05-15: [데이터셋 구성 테스트3](../tree/1D_models/models/SaCas9_model/document/dataset_test3.md)
 * 2026-05-15: [데이터셋 구성 테스트 최종](../tree/1D_models/models/SaCas9_model/document/dataset_test_final.md)
+* 2026-05-18: [과대적합 방지 및 객관적 평가 파이프라인 구축](../tree/1D_models/models/SaCas9_model/document/Anti-Overfitting.md)
