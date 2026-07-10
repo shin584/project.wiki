@@ -1,5 +1,5 @@
 # 목차
- - [데이터셋 출처](#https://github.com/shin584/project/wiki/Research%E2%80%90Log#%EB%8D%B0%EC%9D%B4%ED%84%B0%EC%85%8B-%EC%B6%9C%EC%B2%98)
+ - [데이터셋 출처](#데이터셋-출처)
  - [[서열 포멧]]
  - [[스케폴드 서열]]
  - [[시뮬레이션 모델 리서치]]
