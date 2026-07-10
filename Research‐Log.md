@@ -5,7 +5,7 @@
  - [[시뮬레이션 모델 리서치]]
  - [[3D 결합 에너지 파싱을 위한 외부 분석 툴 리서치]]
  - [[DNABERT-2 언어 모델의 가중치를 활용한 전이학습]]
- - SaCas9 원시 데이터 분석 및 전처리 타당성 검토(#https://github.com/shin584/project/wiki/Research%E2%80%90Log#sacas9-%EC%9B%90%EC%8B%9C-%EB%8D%B0%EC%9D%B4%ED%84%B0-%EB%B6%84%EC%84%9D-%EB%B0%8F-%EC%A0%84%EC%B2%98%EB%A6%AC-%ED%83%80%EB%8B%B9%EC%84%B1-%EA%B2%80%ED%86%A0)
+ - [SaCas9 원시 데이터 분석 및 전처리 타당성 검토](#https://github.com/shin584/project/wiki/Research%E2%80%90Log#sacas9-%EC%9B%90%EC%8B%9C-%EB%8D%B0%EC%9D%B4%ED%84%B0-%EB%B6%84%EC%84%9D-%EB%B0%8F-%EC%A0%84%EC%B2%98%EB%A6%AC-%ED%83%80%EB%8B%B9%EC%84%B1-%EA%B2%80%ED%86%A0)
 
 # 데이터셋 출처
 ## SpCas9 데이터
