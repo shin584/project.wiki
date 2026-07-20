@@ -1,5 +1,6 @@
 # 목차
  - [plan](#계획-후보-리스트)
+ - [Rosetta](#Rosetta)
 
 # 계획 후보 리스트
 ## DNABERT Full-Fine-Tuning
