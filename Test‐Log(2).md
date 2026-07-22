@@ -107,6 +107,14 @@ Cas9은 1,368개의 아미노산으로 이루어진 초거대 단백질입니다
 | **`interface_fa_rep`** | InterfaceAnalyzer | 계면 부위 원자 간 반데르발스 척력 | Mutant에서 유의미한 수치 상승 |
 | **`dSASA`** | InterfaceAnalyzer | 결합으로 인한 용매 노출 표면적 감소량 | 결합 밀집도 확인 |
 
+### Test2 결과 분석
+Test1 결과와 크게 달라지지 않음
+#### 실패원인분석
+* Test1의 문제점으로 지목되었던 AlphaFold3의 과적합으로 인한 과도한 원자 밀집을 FastRelax로 해결하지 못함
+* Jump1이 엉뚱한 곳을 측정한 것으로 추정됨
+   * C++ 기반 Rosetta를 python 환경에서 구동하다 발생한 바인딩 에러를 해결하기 위해 문자열로 체인 이름을 지정하는 방식 대신 물리적 연결점(Jump)을 기준으로 나누는 방법을 사용함
+   * Jump1 : PyRosetta에서 단백질과 핵산 사이를 가르는 첫번째 연결점
+   * 하지만 일반적으로 AlphaFold는 단백질-gRNA-targetDNA 순으로 나열되므로 실제로는 단백질-RNA 사이 결합력을 측정한 것으로  보임 
 
 # 테스트 로그
 * 2026-07-21 : [rosetta test1](../tree/3D_simulation/rosetta_test.ipynb)
