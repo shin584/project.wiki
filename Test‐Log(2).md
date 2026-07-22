@@ -110,3 +110,4 @@ Cas9은 1,368개의 아미노산으로 이루어진 초거대 단백질입니다
 
 # 테스트 로그
 * 2026-07-21 : [rosetta test1](../tree/3D_simulation/rosetta_test.ipynb)
+* 2026-07-22 : [rosetta test2](../tree/3D_simulation/rosetta_test2.ipynb)
