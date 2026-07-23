@@ -175,9 +175,7 @@ CRISPR 활성 및 오프타겟 예측 분야에서도 서열(DNA/sgRNA)만 보�
 # DNABERT 파인튜닝 환경 세팅 및 하드웨어 사양
 * 이 프로젝트의 타겟 서열 길이는 30bp 내외로 매우 짧기 때문에 GPU메모리(VRAM) 요구 사양이 낮을 것으로 보임
 ## 추천 하드웨어 사양표
-<html>
-<body>
-<!--StartFragment--><html><head></head><body>
+
 부품 | 최소 사양 | 권장 사양 (보유 서버 활용) | 비고
 -- | -- | -- | --
 GPU (VRAM) | NVIDIA RTX 3060 (12GB) 또는 Colab T4 | NVIDIA RTX 3090 / 4080 / 4090 (16~24GB) | 짧은 서열(30bp) 특성상 12GB VRAM으로도 Batch Size 64 이상 충분히 가능
@@ -185,9 +183,6 @@ CPU | 6코어 이상 | i7-13700K (보유 중인 서버) | 데이터 전처리 �
 System RAM | 16 GB | 32 GB 이상 | -
 Storage | NVMe SSD 50GB 이상 | NVMe SSD 100GB 이상 | Hugging Face 모델 캐시 및 체크포인트 저장용
 
-</body></html><!--EndFragment-->
-</body>
-</html>
 
 ### Google Colab 세팅
 #### 코랩 환경의 장점
