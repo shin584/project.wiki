@@ -229,6 +229,52 @@ Scikit-learn의 `train_test_split` 모듈을 두 번 연속 사용하여 데이�
 * **데이터 개수 확인:** Train, Val, Test 세트의 행(Row) 개수가 8:1:1 비율에 맞게 정확히 분배되었는지 콘솔에 출력합니다.
 * **중복 방지 확인:** Test 데이터의 서열이 Train 데이터에 실수로 포함(Data Leakage)되지 않았는지 교집합 검사를 수행하여 무결성을 최종 검증합니다.
 
+### 2단계: 순정(Vanilla) 베이스라인 모델 구축 세부 실행 계획서
+
+#### 1. 개요 및 목표
+* 목표: DNABERT-2와의 순수한 서열 인지 능력 비교를 위해, 복잡한 하이퍼파라미터 튜닝이나 앙상블 기법(K-Fold 등)이 배제된 가장 기본적인 형태의 One-hot CNN+RNN 회귀 모델을 구축합니다.
+* 개발 환경: PyTorch 기반 (로컬 서버 또는 Colab 환경 모두 호환되도록 구성)
+
+#### 2. 세부 단계별 구현 계획
+
+##### Phase 1: 데이터 로드 및 전처리 (Data Preprocessing)
+* 데이터셋 분리 로드: 1단계에서 분할하여 고정해 둔 `train.csv`, `val.csv`, `test.csv` 파일을 각각 개별적으로 읽어 들입니다.
+* 원-핫 인코딩(One-hot Encoding) 파이프라인: 
+  - A, C, G, T 4개의 염기를 `[1,0,0,0]` 형태의 4채널 텐서로 변환하는 경량 인코더 함수 구현.
+  - 모델에 입력될 최종 피처 형태(Shape): `(Batch_Size, 4, Sequence_Length)`
+* PyTorch DataLoader 구성: 
+  - Train Loader: `batch_size=64`, `shuffle=True`
+  - Val/Test Loader: `batch_size=64`, `shuffle=False` (순서 고정)
+
+##### Phase 2: 순정 아키텍처 설계 (Model Architecture)
+복잡한 커스텀 어댑터(Adapter) 구조를 통합하고, 특징 추출과 시퀀스 학습의 기본기에만 충실한 직관적인 단일 클래스(`nn.Module`) 모델로 작성합니다.
+* Feature Extractor (1D CNN): 
+  - `nn.Conv1d` 레이어를 사용하여 서열 내 국소적인 특징(k-mer 모티프) 추출 (커널 사이즈 3~5 내외).
+  - 활성화 함수: `ReLU` (Dropout 최소화 또는 제거)
+* Sequence Learner (Bi-LSTM): 
+  - CNN의 출력 피처맵을 넘겨받아 서열의 양방향(Bidirectional) 문맥 의존성 파악.
+* Regressor (Linear Head):
+  - Fully Connected Layer(`nn.Linear`)를 거쳐 최종적으로 1차원 스칼라 값(예측 절단 효율 점수)을 출력.
+
+##### Phase 3: 학습 루프 및 통제된 환경 세팅 (Training Pipeline)
+K-Fold 교차 검증과 학습률 스케줄러(ReduceLROnPlateau)를 완전히 제거한 순방향 학습 루프를 구성합니다.
+* 손실 함수(Loss): 기본 `nn.MSELoss()` 적용 (기존 Huber Loss 등 특정 오차에 강건한 함수 배제).
+* 최적화 함수(Optimizer): `torch.optim.AdamW` (학습률 고정, 예: `lr=1e-3`).
+* 커스텀 조기 종료(Early Stopping) 구현: 
+  - 매 에포크마다 `val.csv`를 통한 Validation Loss 측정.
+  - 지정된 횟수(예: `patience=7`) 동안 검증 손실 개선이 없으면 학습을 조기 종료.
+  - 가장 성능이 좋았던 에포크의 모델 가중치만 `best_vanilla_baseline.pth` 파일로 디스크에 저장.
+
+##### Phase 4: 단일 평가 및 지표 산출 (Evaluation)
+학습 루프가 완전히 종료된 후, 격리된 Test Set에 대해 단 한 번의 검증을 수행합니다.
+* 가중치 복원: 디스크에 저장된 최적 가중치(`best_vanilla_baseline.pth`)를 모델에 다시 로드.
+* Test 루프 실행: `test.csv` 데이터를 모델에 통과시켜 모든 배치에 대한 예측값(Predictions) 리스트와 실제 정답(Labels) 리스트를 수집하여 1차원 배열로 병합.
+* 정량 지표 계산 (`scipy.stats` 및 `sklearn.metrics` 패키지 활용):
+  1. 스피어만 상관계수 (Spearman's rho): 서열 간 상대적 순위 예측력 측정 (비교 핵심 지표)
+  2. 피어슨 상관계수 (Pearson's r): 선형 상관관계 측정
+  3. 절대 오차 (MAE) 및 평균 제곱 오차 (MSE)
+* 결과 로깅: 최종 산출된 4가지 평가 지표 수치를 콘솔 화면에 명확하게 출력하여 DNABERT-2와의 비교 기준점으로 기록.
+
 ---
 # 테스트 로그
 * 2026-07-21 : [rosetta test1](../tree/3D_simulation/rosetta_test.ipynb)
