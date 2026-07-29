@@ -281,3 +281,4 @@ K-Fold 교차 검증과 학습률 스케줄러(ReduceLROnPlateau)를 완전히 �
 * 2026-07-22 : [rosetta test2](../tree/3D_simulation/rosetta_test2.ipynb)
 * 2026-07-22 : [rosetta test3](../tree/3D_simulation/rosetta_test3.ipynb)
 * 2026-07-29 : [DNABERT test1](../tree/3D_simulation/DNABERT_Data_preprocessing.ipynb)
+* 2026-07-29 : [DNABERT test2](../tree/3D_simulation/DNABERT_DNABERT_base_model.ipynb)
