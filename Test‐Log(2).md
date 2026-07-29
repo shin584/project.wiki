@@ -1,5 +1,6 @@
 # 목차
  - [Rosetta Test](#Rosetta-test)
+ - [DNABERT Test](#DNABERT-Test)
  - [Test Log](#테스트-로그)
 
 # Rosetta test
@@ -148,6 +149,52 @@ AF3가 생성한 3D 구조물에 존재하는 억지스러운 오차를 물리�
 
 * **향후 확장 방향:** 현재 확립된 PAM 핀셋 스코어링에 더해, 타겟 인식의 또 다른 핵심인 **시드 영역(Seed Region, RNA-DNA 1~10bp)**의 상호작용 에너지를 추가 핀셋으로 추출하여 병합한다면, 예측 모델의 성능을 산업계 수준으로 더욱 끌어올릴 수 있을 것으로 판단됨.
 
+---
+
+# DNABERT Test
+## draft
+DNABERT-2 파인튜닝 A/B 테스트 계획 (6단계)
+
+* 1단계: 데이터 세트 준비 및 단일 분할 고정 (Data Setup)
+** 데이터 3분할: 전체 Cas12a 데이터를 Train (80%) / Validation (10%) / Test (10%) 비율로 분할.
+** 난수 고정 (Seed 42): random_state=42로 고정하여 모든 모델이 100% 동일한 서열 데이터를 평가받도록 세팅.
+** 파일 독립 저장: train.csv, val.csv, test.csv로 분리 저장하여 향후 모든 실험에서 공통 참조.
+
+* 2단계: [신규] 순정(Vanilla) 베이스라인 모델 작성 및 평가
+K-Fold와 스케줄러 등을 제외하고, 가장 가벼운 기본 딥러닝 베이스라인을 새로 작성하여 기준점(Floor)을 잡습니다.
+** 아키텍처 구성:
+  - Input: One-hot Encoding (4개 채널)
+  - Backbone: 1D CNN + Bi-LSTM + Linear Layer (기본 회귀 헤드)
+** 통제된 학습 조건:
+  - K-Fold 적용 없이 train.csv로만 학습
+  - val.csv 손실(Loss)을 감지하여 Early Stopping만 적용 (최적 가중치 저장)
+  - Loss는 가장 기본인 MSE Loss, Optimizer는 AdamW로 고정
+** 최종 평가: 고정된 test.csv로 딱 한 번 추론하여 스피어만 상관계수(rho) 산출.
+
+* 3단계: 코랩(Colab) 파인튜닝 환경 세팅 (Setup)
+** Colab T4 GPU 환경: pip install transformers datasets accelerate evaluate 라이브러리 구성.
+** 사전 학습 모델 로드: Hugging Face의 zhihan1996/DNABERT-2-117M 및 BPE 토크나이저 불러오기.
+** 회귀 헤드 설정: AutoModelForSequenceClassification 기반으로 출력 노드를 1개로 설정(num_labels=1).
+
+* 4단계: DNABERT-2 파인튜닝 가동 (Fine-Tuning)
+2단계의 순정 베이스라인과 동일한 단일 Split 데이터 및 평가 로직으로 파인튜닝을 진행합니다.
+** 하이퍼파라미터 조건:
+  - Learning Rate: 2e-5 (사전 학습된 언어지식 보호)
+  - Batch Size: 32 또는 64
+  - Loss & Optimizer: MSE Loss, AdamW (weight_decay=0.01)
+  - Early Stopping: val.csv 기준 patience=3 적용
+** 가중치 저장: 검증 성능이 가장 높은 모델 체크포인트를 구글 드라이브에 저장.
+
+* 5단계: 1:1 정량 성능 비교 (Evaluation)
+동일한 test.csv 세트에 대해 순정 베이스라인과 DNABERT-2를 1:1로 직접 비교합니다.
+** 비교 지표: Spearman (rho), Pearson (r), MSE / MAE
+** 순정 Baseline 수치와 DNABERT-2 수치의 개선 폭을 정량적으로 산출.
+
+* 6단계: 오답 및 위치 문맥 분석 (Error Analysis)
+** 특이 서열 추출: 순정 베이스라인은 크게 틀렸으나 DNABERT-2는 정확히 예측한 Test 샘플들을 별도로 뽑아냅니다.
+** 위치 민감도 검증: 시드 영역(1~10bp)의 변이 패턴이나 특정 GC 함량 구간에서 DNABERT-2가 "서열 내 위치 문맥을 얼마나 잘 다루는지" 오답 노트를 작성하여 비교 결과를 논리적으로 뒷받침합니다.
+
+---
 # 테스트 로그
 * 2026-07-21 : [rosetta test1](../tree/3D_simulation/rosetta_test.ipynb)
 * 2026-07-22 : [rosetta test2](../tree/3D_simulation/rosetta_test2.ipynb)
