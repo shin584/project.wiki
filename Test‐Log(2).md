@@ -198,36 +198,34 @@ K-Fold와 스케줄러 등을 제외하고, 가장 가벼운 기본 딥러닝 �
 
 ### 1단계: 데이터 세트 준비 및 단일 분할 고정 세부 실행 계획서
 
-* 1. 개요 및 목표
-
+* 개요 및 목표
 ** 목표: 두 비교 모델(순정 CNN+RNN vs DNABERT-2)이 완벽하게 동일한 조건에서 학습 및 평가받을 수 있도록, 원본 Cas12a 데이터를 Train/Val/Test 3개의 독립된 파일로 영구 분할하여 저장합니다.
 ** 핵심 원칙: '난수(Seed) 고정'과 '평가 데이터(Test)의 완전한 격리'를 통해 실험의 재현성과 신뢰도를 100% 보장합니다.
 
-* 2. 세부 단계별 구현 계획
-
+* 세부 단계별 구현 계획
 ** Phase 1.1: 원본 데이터 로드 및 유효성 검사 (Data Loading)
-*** 파일 로드: 로컬 또는 구글 드라이브에 위치한 원본 Cas12a 통합 데이터 세트(`.csv` 또는 `.xlsx`)를 Pandas DataFrame으로 읽어 들입니다.
-*** 타겟 컬럼 추출: 
+*** 파일 로드: 로컬 또는 구글 드라이브에 위치한 원본 Cas12a 통합 데이터 세트(.csv 또는 .xlsx)를 Pandas DataFrame으로 읽어 들입니다.
+*** 타겟 컬럼 추출:
   - 서열(Sequence) 데이터를 담고 있는 문자열 컬럼 식별.
   - 정답(Label)이 되는 절단 효율(Cleavage Efficiency) 또는 스코어 실수형(Float) 컬럼 식별.
 *** 결측치 처리: 서열이나 라벨 데이터에 결측값(NaN)이 존재하는 행(Row)은 학습 오류를 방지하기 위해 사전에 제거(Drop)합니다.
 
 ** Phase 1.2: 난수 고정 및 셔플링 (Seed Fixing & Shuffling)
-*** Seed 고정: 파이썬 내장 라이브러리, Numpy, Scikit-learn의 무작위 난수를 `42`로 엄격하게 고정합니다. (예: `np.random.seed(42)`)
-*** 전체 셔플링: 원본 데이터프레임의 행(Row) 순서를 `random_state=42`를 적용하여 전체적으로 한 번 섞어줍니다(Shuffle). 이를 통해 특정 실험군 데이터가 한쪽으로 몰리는 현상을 방지합니다.
+*** Seed 고정: 파이썬 내장 라이브러리, Numpy, Scikit-learn의 무작위 난수를 42로 엄격하게 고정합니다. (예: np.random.seed(42))
+*** 전체 셔플링: 원본 데이터프레임의 행(Row) 순서를 random_state=42를 적용하여 전체적으로 한 번 섞어줍니다(Shuffle). 이를 통해 특정 실험군 데이터가 한쪽으로 몰리는 현상을 방지합니다.
 
 ** Phase 1.3: 8:1:1 비율 3분할 (Data Splitting)
-Scikit-learn의 `train_test_split` 모듈을 두 번 연속 사용하여 데이터를 정확한 비율로 나눕니다.
-*** 1차 분할: 전체 데이터의 80%를 `Train Set`으로, 나머지 20%를 `Temp Set`으로 분리합니다. (`random_state=42`)
-*** 2차 분할: `Temp Set`을 다시 5:5(전체 기준 10%:10%) 비율로 나누어 `Validation Set`과 `Test Set`으로 최종 분리합니다. (`random_state=42`)
+Scikit-learn의 train_test_split 모듈을 두 번 연속 사용하여 데이터를 정확한 비율로 나눕니다.
+*** 1차 분할: 전체 데이터의 80%를 Train Set으로, 나머지 20%를 Temp Set으로 분리합니다. (random_state=42)
+*** 2차 분할: Temp Set을 다시 5:5(전체 기준 10%:10%) 비율로 나누어 Validation Set과 Test Set으로 최종 분리합니다. (random_state=42)
 
 ** Phase 1.4: 독립 파일 저장 (File Saving)
-*** CSV 저장: 분할된 3개의 DataFrame을 각각 `train.csv`, `val.csv`, `test.csv`라는 이름으로 디스크(또는 구글 드라이브 공유 폴더)에 저장합니다.
-*** 인덱스 제거: 데이터 저장 시 파일 용량 최적화 및 로드 시 에러 방지를 위해 기존 Pandas 인덱스는 제외(`index=False`)하고 저장합니다.
+*** CSV 저장: 분할된 3개의 DataFrame을 각각 train.csv, val.csv, test.csv라는 이름으로 디스크(또는 구글 드라이브 공유 폴더)에 저장합니다.
+*** 인덱스 제거: 데이터 저장 시 파일 용량 최적화 및 로드 시 에러 방지를 위해 기존 Pandas 인덱스는 제외(index=False)하고 저장합니다.
 
 ** Phase 1.5: 분할 무결성 검증 (Integrity Check)
 스크립트의 마지막 단에서 분할이 정상적으로 이루어졌는지 화면에 출력하여 확인합니다.
-*** 데이터 개수 확인: `Train`, `Val`, `Test` 세트의 행(Row) 개수가 8:1:1 비율에 맞게 정확히 분배되었는지 콘솔에 출력합니다.
+*** 데이터 개수 확인: Train, Val, Test 세트의 행(Row) 개수가 8:1:1 비율에 맞게 정확히 분배되었는지 콘솔에 출력합니다.
 *** 중복 방지 확인: Test 데이터의 서열이 Train 데이터에 실수로 포함(Data Leakage)되지 않았는지 교집합 검사를 수행하여 무결성을 최종 검증합니다.
 
 ---
