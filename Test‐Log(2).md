@@ -199,13 +199,13 @@ K-Fold와 스케줄러 등을 제외하고, 가장 가벼운 기본 딥러닝 �
 ### 1단계: 데이터 세트 준비 및 단일 분할 고정 세부 실행 계획서
 
 #### 1. 개요 및 목표
-* **목표:** 두 비교 모델(순정 CNN+RNN vs DNABERT-2)이 완벽하게 동일한 조건에서 학습 및 평가받을 수 있도록, 원본 Cas12a 데이터를 Train/Val/Test 3개의 독립된 파일로 영구 분할하여 저장합니다.
+* **목표:** 두 비교 모델(순정 CNN+RNN vs DNABERT-2)이 완벽하게 동일한 조건에서 학습 및 평가받을 수 있도록, 원본 SaCas9 데이터를 Train/Val/Test 3개의 독립된 파일로 영구 분할하여 저장합니다.
 * **핵심 원칙:** '난수(Seed) 고정'과 '평가 데이터(Test)의 완전한 격리'를 통해 실험의 재현성과 신뢰도를 100% 보장합니다.
 
 #### 2. 세부 단계별 구현 계획
 
 ##### Phase 1.1: 원본 데이터 로드 및 유효성 검사 (Data Loading)
-* **파일 로드:** 로컬 또는 구글 드라이브에 위치한 원본 Cas12a 통합 데이터 세트(`.csv` 또는 `.xlsx`)를 Pandas DataFrame으로 읽어 들입니다.
+* **파일 로드:** 로컬 또는 구글 드라이브에 위치한 원본 SaCas9 통합 데이터 세트(`.csv` 또는 `.xlsx`)를 Pandas DataFrame으로 읽어 들입니다.
 * **타겟 컬럼 추출:**
   - 서열(Sequence) 데이터를 담고 있는 문자열 컬럼 식별
   - 정답(Label)이 되는 절단 효율(Cleavage Efficiency) 또는 스코어 실수형(Float) 컬럼 식별
@@ -234,3 +234,4 @@ Scikit-learn의 `train_test_split` 모듈을 두 번 연속 사용하여 데이�
 * 2026-07-21 : [rosetta test1](../tree/3D_simulation/rosetta_test.ipynb)
 * 2026-07-22 : [rosetta test2](../tree/3D_simulation/rosetta_test2.ipynb)
 * 2026-07-22 : [rosetta test3](../tree/3D_simulation/rosetta_test3.ipynb)
+* 2026-07-29 : [DNABERT test1](../tree/3D_simulation/DNABERT_Data_preprocessing.ipynb)
