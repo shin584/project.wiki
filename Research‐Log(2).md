@@ -6,6 +6,7 @@
  - [DNABERT 활용 사례](#DNABERT-활용-사례)
  - [위치소실?](#위치소실?)
  - [DNABERT 파인튜닝 환경 세팅 및 하드웨어 사양](#DNABERT-파인튜닝-환경-세팅-및-하드웨어-사양)
+ - [Nucleotide Transformer](#Nucleotide-Transformer)
 
 # 계획 후보 리스트
 ## DNABERT Full-Fine-Tuning
@@ -211,3 +212,44 @@ PyTorch: 2.0 이상 (CUDA 지원 버전)
 Hugging Face Stack: transformers, datasets, accelerate, evaluate
 
 기타 라이브러리: scikit-learn, pandas, numpy, scipy (스피어만 상관계수 계산용)
+
+---
+
+# Nucleotide Transformer
+
+Nucleotide Transformer(NT)는 구글 딥마인드(Google DeepMind)와 바이오 AI 선도 기업 인스타딥(InstaDeep)이 공동 연구하여 발표한 DNA 염기서열 전용 대규모 파운데이션 모델(Foundation Model)입니다.
+
+단백질 구조를 예측하는 데 딥마인드의 알파폴드(AlphaFold)가 있다면, **DNA 서열 자체의 숨겨진 문법과 규칙을 이해하는 데에는 Nucleotide Transformer가 대표적**이라고 볼 수 있습니다.
+
+### 1. 엄청난 규모의 데이터 사전 학습 (Pre-training)
+
+Nucleotide Transformer는 인간이 임의로 규칙을 알려주지 않아도, 방대한 DNA 데이터를 스스로 읽으며 생물학적 규칙을 깨우쳤습니다.
+
+* **다양한 종 학습:** 단순히 인간의 DNA만 학습한 것이 아니라, 850개 이상의 다양한 생물종(Multi-species) 유전체를 학습한 모델부터, 1000명 유전체 프로젝트(1000 Genomes Project) 데이터를 깊게 학습한 모델까지 다양하게 구축되었습니다.
+* 지금 세팅하신 `500m-human-ref` 모델은 32억 쌍에 달하는 인간 참조 유전체(Human Reference Genome)를 기반으로 학습되어, 인간 DNA 서열 내의 미세한 문맥을 아주 정확하게 짚어냅니다.
+
+### 2. 압도적인 파라미터 체급과 다양한 라인업
+
+기존 DNABERT 계열이 1억 개(100M) 수준의 파라미터에 머물렀던 반면, Nucleotide Transformer는 목적과 하드웨어 환경에 맞춰 다양한 체급을 제공합니다.
+
+* **50M (경량 모델):** 빠른 연산과 테스트용
+* **500M (표준 모델):** 연구 및 실무 튜닝에 가장 균형 잡힌 성능 제공
+* **2.5B (초대형 모델):** 25억 개의 파라미터를 가져 현존 최고 수준의 정확도 제공
+
+### 3. 소프트웨어 호환성 및 엔지니어링 완성도 (Native Support)
+
+* Hugging Face 생태계에 정식으로 통합(Native Integration)되어 있습니다.
+* 내부적으로 메타(Meta)의 진화된 트랜스포머 아키텍처 구조를 차용하여, 최신 PyTorch, Triton 컴파일러, FlashAttention 등과 100% 충돌 없이 부드럽게 작동합니다.
+
+### 4. Zero-Shot 예측 능력을 비롯한 다재다능함
+
+일반적으로 AI는 특정 작업(예: CRISPR 절단 예측)을 위해 정답 데이터를 주고 파인튜닝을 해야만 성능이 나옵니다. 하지만 이 모델은 사전 학습만으로도 이미 훌륭한 생물학적 직관을 가지고 있습니다.
+
+* 추가 학습이 전혀 없는 상태(Zero-Shot)에서도 **특정 DNA에 돌연변이(Mutation)가 생겼을 때 그것이 유전자에 어떤 영향을 미칠지 예측**하는 능력이 기존 모델들을 압도했습니다.
+* 프로모터(Promoter) 예측, 스플라이싱(Splicing) 부위 예측, 인핸서(Enhancer) 식별 등 유전체 전반의 다양한 다운스트림(Downstream) 태스크에서 최고의 벤치마크 성능(SOTA)을 달성했습니다.
+
+### 현재 프로젝트(CRISPR 효율 예측)에 완벽한 이유
+
+CRISPR-Cas9 가위가 타겟 DNA를 얼마나 잘 자르는지(절단 효율)는 단순히 '특정 염기가 있냐 없냐'가 아니라, **PAM 서열(NGG) 주변의 전체적인 DNA 문맥과 구조적 특성**에 따라 결정됩니다.
+
+Nucleotide Transformer의 5억 개 파라미터가 만들어내는 풍부한 '표현력(Representation)'은 64bp 길이의 짧은 DNA 서열 안에서도 절단 효율에 영향을 미치는 핵심 패턴을 정밀하게 추출해낼 수 있을 것입니다.
