@@ -1,7 +1,7 @@
 # 목차
  - [Rosetta Test](#Rosetta-test)
  - [DNABERT Test](#DNABERT-Test)
- - [Nucleotide Transformer Test] (#Nucleotide-Transformer-Test)
+ - [Nucleotide Transformer Test](#Nucleotide-Transformer-Test)
  - [Test Log](#테스트-로그)
 
 # Rosetta test
