@@ -301,7 +301,7 @@ DNABERT-2(`zhihan1996/DNABERT-2-117M`) 및 관련 미러 모델을 사용하는 
 
 ---
 
-### 3. Nucleotide Transformer로의 모델 변경 이유 및 이점
+### 2. Nucleotide Transformer로의 모델 변경 이유 및 이점
 
 상기 엔지니어링 한계를 극복하고, 유전체 도메인 모델로서의 분석 성능을 높이기 위해 **Google DeepMind 파트너사 InstaDeep**이 개발한 **Nucleotide Transformer(500M Human Ref)**로 전격 전환을 결정했습니다.
 
@@ -320,7 +320,7 @@ DNABERT-2(`zhihan1996/DNABERT-2-117M`) 및 관련 미러 모델을 사용하는 
 
 ---
 
-### 4. 모델 변경 전후 비교 요약
+### 3. 모델 변경 전후 비교 요약
 
 | 비교 항목 | DNABERT-2 (칭화대/미러 모델) | Nucleotide Transformer (InstaDeepAI) |
 | :--- | :--- | :--- |
@@ -333,7 +333,7 @@ DNABERT-2(`zhihan1996/DNABERT-2-117M`) 및 관련 미러 모델을 사용하는 
 
 ---
 
-### 5. 결론 및 향후 진행 계획
+### 4. 결론 및 향후 진행 계획
 
 DNABERT 계열 모델이 겪는 소프트웨어 엔지니어링 및 의존성 이슈는 **연구용으로 공개된 커스텀 코드의 호환성 결여**에서 비롯된 기술적 한계였습니다. 
 
