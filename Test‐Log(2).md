@@ -1,6 +1,7 @@
 # 목차
  - [Rosetta Test](#Rosetta-test)
  - [DNABERT Test](#DNABERT-Test)
+ - [Nucleotide Transformer Test] (#Nucleotide-Transformer-Test)
  - [Test Log](#테스트-로그)
 
 # Rosetta test
@@ -342,6 +343,63 @@ DNABERT 계열 모델이 겪는 소프트웨어 엔지니어링 및 의존성 �
 1단계(전처리)부터 3단계(안전한 모델 로드 및 Forward Test 검증)까지 검증되었으므로, **향후 단계(Phase 4)에서는 Hugging Face `Trainer` API를 적용하여 CRISPR 절단 효율을 고정밀로 예측하는 미세조정(Fine-Tuning) 학습을 진행할 계획**입니다.
 
 ---
+
+# Nucleotide Transformer Test
+
+* 기존 DNABERT 모델의 기술적 문제를 탈피하기 위해 Nucleotide Transformer 모델로 변경
+* 기존 DNABERT 모델 테스트 계획의 1,2 단계 결과물은 그대로 활용
+* 파인튜닝 환경 세팅 및 가동 모델을 Nucleotide Transformer로 변경하여 수행
+
+## 결과
+
+[순정 베이스라인 최종 성능 지표 (Floor)]
+
+----------------------------------------
+
+Spearman correlation (ρ) : 0.7661 (비교 핵심 지표)
+
+Pearson correlation (r) : 0.7712
+
+Mean Absolute Error (MAE): 0.1207
+
+Mean Squared Error (MSE) : 0.0231
+
+----------------------------------------
+
+
+
+[Phase 4 파운데이션 모델 최종 성능 지표]
+
+----------------------------------------
+
+Spearman correlation (ρ) : 0.7867 (비교 핵심 지표)
+
+Pearson correlation (r) : 0.7990
+
+Mean Absolute Error (MAE): 0.1087
+
+Mean Squared Error (MSE) : 0.0208
+
+----------------------------------------
+
+* 결과분석
+
+1. Spearman correlation : 0.76 -> 0.79
+
+** 수치만 놓고 보면 0.76에서 0.78로 약 0.02(2%) 정도 상승
+** DNA 서열 데이터만 넣어서 예측하는 모델은 보통 스피어만 상관계수 0.80 부근을 서열만으로 도달할 수 있는 이론적 한계치이므로 천장에 근접한 것으로 보임
+** 이미 기존 베이스 모델이 0.76이라는 높은 수치를 기록했기 때문에 증가율이 크지 않았음
+
+2. 오차율(MAE, MSE)의 10% 감소
+
+* **MAE (0.1207 ➔ 0.1087):** 절대 오차가 약 **10% 감소**했습니다.
+* **MSE (0.0231 ➔ 0.0208):** 분산 오차 역시 약 **10% 감소**했습니다.
+* MAE 기준 CAS9_CAS12a 파인튜닝 모델과 거의 근접한 점수임
+
+
+---
+
+현재 파운데이션 모델은 단일 분할(Train 1번)만으로도 피어슨 상관계수 0.8에 육박하는 훌륭한 기준선을 만들었습니다.
 
 # 테스트 로그
 * 2026-07-21 : [rosetta test1](../tree/3D_simulation/rosetta_test.ipynb)
