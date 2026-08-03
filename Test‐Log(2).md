@@ -350,3 +350,4 @@ DNABERT 계열 모델이 겪는 소프트웨어 엔지니어링 및 의존성 �
 * 2026-07-29 : [DNABERT test1](../tree/3D_simulation/DNABERT_Data_preprocessing.ipynb)
 * 2026-07-29 : [DNABERT test2](../tree/3D_simulation/DNABERT_base_model.ipynb)
 * 2026-08-03 : [Nucleotide Transformer test1](../tree/3D_simulation/nucleotide_model_test.ipynb)
+* 2026-08-03 : [Nucleotide Transformer test2](../tree/3D_simulation/NT_cas12a_model_test.ipynb)
