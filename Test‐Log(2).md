@@ -275,10 +275,78 @@ K-Fold 교차 검증과 학습률 스케줄러(ReduceLROnPlateau)를 완전히 �
   3. 절대 오차 (MAE) 및 평균 제곱 오차 (MSE)
 * 결과 로깅: 최종 산출된 4가지 평가 지표 수치를 콘솔 화면에 명확하게 출력하여 DNABERT-2와의 비교 기준점으로 기록.
 
+## DNABERT 테스트 중단 및 모델 변경
+
+### 1. DNABERT-2 도입 시 발생한 핵심 문제점
+
+DNABERT-2(`zhihan1996/DNABERT-2-117M`) 및 관련 미러 모델을 사용하는 과정에서, 연구실 커스텀 코드(`trust_remote_code=True`)와 현대적 PyTorch/Hugging Face 인프라 간의 충돌로 인해 다음과 같은 세 가지 구조적 병목이 발생했습니다.
+
+> **[DNABERT-2 도입 시 에러 연쇄 발생 구조]**
+> 1. 커스텀 코드(trust_remote_code=True) 필수 요구
+>      ├─> 최신 Transformers 버전 충돌 -> TokenizerBackend 인식 불가 (Version Lock 필요)
+>      ├─> 커스텀 Attention 구현(triton) 강제 -> GPU 컴파일 에러 (trans_b=True 미지원)
+>      └─> 비공개/비관리 미러링 저장소 의존 -> HTTP 401 Unauthorized / KeyError: 'dnabert2'
+
+#### 커스텀 코드와 라이브러리 버전 종속성 충돌
+* **원인:** DNABERT-2는 공식 라이브러리 표준 모듈이 아닌, 원작자들이 작성한 별도의 파이썬 스크립트(`bert_layers.py`, 토크나이저 등)를 동적으로 호출하는 방식을 사용합니다.
+* **증상:** 최신 `transformers(≥4.40)` 환경에서는 커스텀 토크나이저의 `TokenizersBackend` 클래스를 인식하지 못하는 오류가 발생하며, 이를 피하기 위해 구버전(`4.38.0`)으로 다운그레이드할 경우 Hugging Face 내부의 자동 클래스 매핑(AutoConfig) 규격과 충돌(`KeyError: 'dnabert2'`, `ValueError: config_class mismatch`)하는 연쇄 이슈가 발생했습니다.
+
+#### Triton 및 FlashAttention 컴파일 호환성 버그 (치명적 원인)
+* **원인:** 모델 커스텀 코드(`flash_attn_triton.py`) 내부에 최신 GPU 컴파일러(`triton`)에서 지원이 중단된 옛날 문법(`tl.dot(q, k, trans_b=True)`)이 하드코딩되어 있습니다.
+* **증상:** 모델이 가중치를 메모리에 로드하더라도, 첫 번째 입력 배치를 넣어 순전파(Forward Pass) 연산을 수행하는 순간 컴파일 예외(`TypeError: dot() got an unexpected keyword argument 'trans_b'`)를 발생시키며 크래시가 발생했습니다.
+* **한계:** `config.use_triton = False` 옵션이나 몽키 패치(Monkey Patching) 등 외부 제어를 시도하더라도, 코드 내부에 기본 선언된 `import triton` 및 예외 처리 없는 강제 호출 블록으로 인해 코드 원본을 직접 조작하지 않고는 정상 작동이 불가능했습니다.
+
+#### 오픈소스 생태계 미러 모델의 신뢰성 및 관리 부족
+* **원인:** 원본 모델의 에러를 회피하기 위해 제작된 제3자의 미러링 모델(`cmarkea`, `multimolecule` 등)은 비공개(Private/Gated) 처리되어 다운로드가 차단(`401 Unauthorized`)되거나, 해당 미러 배포자의 자체 라이브러리를 추가로 요구하여 유지보수성(Maintenance Risk)과 연구 재현성 측면에서 부적합했습니다.
+
 ---
+
+### 3. Nucleotide Transformer로의 모델 변경 이유 및 이점
+
+상기 엔지니어링 한계를 극복하고, 유전체 도메인 모델로서의 분석 성능을 높이기 위해 **Google DeepMind 파트너사 InstaDeep**이 개발한 **Nucleotide Transformer(500M Human Ref)**로 전격 전환을 결정했습니다.
+
+#### 100% Hugging Face 표준 아키텍처 호환성 (Native Support)
+* **엔지니어링 안정성:** `trust_remote_code=True` 인자나 불안정한 외부 파이썬 스크립트에 전혀 의존하지 않습니다. 
+* Hugging Face 정식 내장 모듈(`EsmForSequenceClassification`, `AutoModelForSequenceClassification`)로 로드되므로, PyTorch, Accelerate 및 Triton 버전에 관계없이 **단 1건의 충돌 에러 없이 안정적으로 텐서 순전파(`Loss: 0.7870`)를 완료**했습니다.
+
+#### 압도적인 파라미터 체급 및 고도화된 표현력 (Representation Capacity)
+* **체급 비교:**
+  * **DNABERT-2:** 1.17억 개 (117M) 파라미터
+  * **Nucleotide Transformer:** **4.8억 개 (500M) 파라미터** (약 4배 대형화)
+* **도메인 적합성:** 인간 유전체(Human Reference Genome) 및 멀티 스피시즈 서열을 사전 학습하여, CRISPR 표적 서열(64bp 내외)의 미세한 문맥 차이와 절단 효율 간의 관계를 포착하는 데 더 우수한 특성(Feature) 추출 능력을 제공합니다.
+
+#### 연구 신뢰도 및 장기적 파이프라인 유지보수성
+* 개인 혹은 단일 연구실 수준의 불안정한 커스텀 모델과 달리, 글로벌 산업/학계 베이스라인으로 검증된 공식 모델이므로 향후 배포, 논문 출판, 그리고 지속적인 실험 재현성 보장 측면에서 확고한 이점을 갖습니다.
+
+---
+
+### 4. 모델 변경 전후 비교 요약
+
+| 비교 항목 | DNABERT-2 (칭화대/미러 모델) | Nucleotide Transformer (InstaDeepAI) |
+| :--- | :--- | :--- |
+| **파라미터 수** | 117,069,313 (117M) | **480,439,522 (약 500M)** |
+| **아키텍처 호환성** | 연구용 커스텀 코드 (`trust_remote_code=True` 필수) | **Hugging Face Native (`EsmForSequenceClassification`)** |
+| **주요 에러 발생** | • TokenizerBackend 버전 불일치<br>• Triton 컴파일 에러 (`trans_b=True`)<br>• `KeyError: 'dnabert2'` 아키텍처 충돌 | **없음 (0%)** |
+| **GPU 컴파일 속성** | 강제 하드코딩된 옛날 Triton 문법 사용 | **표준 PyTorch / Eager Attention 완벽 호환** |
+| **순전파 검증 결과** | 연산 실패 및 크래시 반복 | **즉시 통과 (`Loss = 0.7870` 정상 출력)** |
+| **실무 안정성/재현성** | 미러 배포자 및 버전 변경에 따른 중단 위험 | **최고 수준 (장기적 파이프라인 운영 최적화)** |
+
+---
+
+### 5. 결론 및 향후 진행 계획
+
+DNABERT 계열 모델이 겪는 소프트웨어 엔지니어링 및 의존성 이슈는 **연구용으로 공개된 커스텀 코드의 호환성 결여**에서 비롯된 기술적 한계였습니다. 
+
+이를 **Nucleotide Transformer(500M)**로 변경함으로써 엔지니어링 복잡도를 0으로 낮추고, 파라미터 체급을 4배 키워 딥러닝 회귀 분석 성능의 잠재력까지 확보했습니다. 
+
+1단계(전처리)부터 3단계(안전한 모델 로드 및 Forward Test 검증)까지 검증되었으므로, **향후 단계(Phase 4)에서는 Hugging Face `Trainer` API를 적용하여 CRISPR 절단 효율을 고정밀로 예측하는 미세조정(Fine-Tuning) 학습을 진행할 계획**입니다.
+
+---
+
 # 테스트 로그
 * 2026-07-21 : [rosetta test1](../tree/3D_simulation/rosetta_test.ipynb)
 * 2026-07-22 : [rosetta test2](../tree/3D_simulation/rosetta_test2.ipynb)
 * 2026-07-22 : [rosetta test3](../tree/3D_simulation/rosetta_test3.ipynb)
 * 2026-07-29 : [DNABERT test1](../tree/3D_simulation/DNABERT_Data_preprocessing.ipynb)
 * 2026-07-29 : [DNABERT test2](../tree/3D_simulation/DNABERT_base_model.ipynb)
+* 2026-08-03 : [DNABERT test2](../tree/3D_simulation/nucleotide_model_test.ipynb)
