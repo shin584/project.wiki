@@ -11,7 +11,7 @@
  - [Nucleotide Transformer](#Nucleotide-Transformer)
  - [천장](#천장)
  - [CFD 스코어](#CFD(Cutting-Frequency-Determination)-스코어)
- - 
+ - [이종 모델 융합](#이종-모델-융합(Feature-tacking))
 
 # 계획 후보 리스트
 ## DNABERT Full-Fine-Tuning
@@ -363,9 +363,9 @@ CFD 매트릭스에서 "10번째 자리의 해당 치환"이 가질 확률(예: 
 
 ---
 
-# 이종 모델 융합
+# 이종 모델 융합(Feature Stacking)
 
-## 데이터 흐름
+## 파이프라인
 
 1. 임베딩(벡터) 추출
 
