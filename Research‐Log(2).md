@@ -146,6 +146,7 @@ CRISPR 활성 및 오프타겟 예측 분야에서도 서열(DNA/sgRNA)만 보�
 # Physics Informed ML
 
 # USP-ddG 논문: 아키텍처 수준에서의 '물리와 딥러닝' 결합 *(Bioinformatics, 2026)*
+(https://doi.org/10.1093/bioinformatics/btag249)
 
 이 연구는 단백질에 돌연변이가 생겼을 때 두 단백질 간의 결합 자유 에너지 변화($\Delta\Delta G$)를 예측하는 모델을 다룹니다. 기존 모델들이 서열만 보거나 3D 구조만 봐서 성능 한계에 부딪힌 것을 **'전문가 혼합(Mixture-of-Experts, MoE)'** 아키텍처로 해결했습니다.
 
