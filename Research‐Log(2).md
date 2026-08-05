@@ -10,7 +10,7 @@
  - [DNABERT 파인튜닝 환경 세팅 및 하드웨어 사양](#DNABERT-파인튜닝-환경-세팅-및-하드웨어-사양)
  - [Nucleotide Transformer](#Nucleotide-Transformer)
  - [천장](#천장)
- - CFD 스코어(#CFD(Cutting Frequency Determination)-스코어)
+ - CFD 스코어(#Cutting Frequency Determination-스코어)
 
 # 계획 후보 리스트
 ## DNABERT Full-Fine-Tuning
@@ -335,7 +335,7 @@ Gradient Accumulation: 배치를 작게 쪼개서 메모리를 아끼되, 기울
 
 ---
 
-# CFD(Cutting Frequency Determination) 스코어
+# Cutting Frequency Determination 스코어
 
 *'가이드 RNA와 타겟 DNA 사이에 미스매치(Mismatch)가 존재할 때, 원래(WT) 대비 얼마나 절단이 일어나는가'를 계산한 상대적 확률 지표
 
