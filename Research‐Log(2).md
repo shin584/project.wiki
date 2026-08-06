@@ -5,7 +5,7 @@
  - [Physics Informed ML](#Physics-Informed-ML)
  - [DNA 언어 모델 리서치](#DNA-언어-모델-리서치)
  - [DNABERT 활용 사례](#DNABERT-활용-사례)
- - [위치소실?](#위치소실?)
+ - [위치 정보 소실 여부](#위치-정보-소실-여부)
  - [DNABERT 파인튜닝 환경 세팅 및 하드웨어 사양](#DNABERT-파인튜닝-환경-세팅-및-하드웨어-사양)
  - [Nucleotide Transformer](#Nucleotide-Transformer)
  - [천장](#천장)
@@ -182,7 +182,7 @@ CRISPR-Net은 서열 데이터를 처리할 때 텍스트가 아닌 '다채널 �
 
 ---
 
-# 위치소실?
+# 위치 정보 소실 여부
 ## 이전에 단순히 서열을 DNABERT에 통과시켜 얻은 임베딩 벡터를 학습에 사용한 결과 서열 위치 정보가 소실되는 문제가 발생함
 * '평균 풀링(Mean-Pooling)'이나 '가중치 동결(Freezing)' 과정에서 위치 정보가 압축·희석되었기 때문
 
