@@ -2,6 +2,7 @@
  - [Rosetta Test](#Rosetta-test)
  - [DNABERT Test](#DNABERT-Test)
  - [Nucleotide Transformer Test](#Nucleotide-Transformer-Test)
+ - [Feature Stacking Test](#Feature-Stacking-Test)
  - [Test Log](#테스트-로그)
 
 # Rosetta test
@@ -402,6 +403,86 @@ Mean Squared Error (MSE) : 0.0208
 
 ---
 
+# Feature Stacking Test
+
+## 1단계: Nucleotide Transformer(NT) 은닉 상태(Hidden States) 추출
+
+* **목표:** 파인튜닝된 NT 모델을 예측기가 아닌 특성 추출기(Feature Extractor)로 활용합니다.
+* **세부 구현:**
+* 기존에 학습된(Spearman ρ 0.7867 달성) NT 모델 가중치를 불러옵니다.
+* 모델 추론 시 분류 헤드(Classification Head)를 통과한 스칼라 값이 아닌, 모델의 마지막 층 출력값인 `last_hidden_state`를 반환하도록 파라미터(`output_hidden_states=True` 등)를 설정하여 임베딩 텐서를 추출합니다.
+
+
+## 2단계: 위치 정보 보존을 위한 텐서 평탄화 (Flattening)
+
+* **목표:** 트리 모델 입력을 위해 차원을 축소하되, 절단 효율에 결정적인 위치 정보(공간 해상도) 소실을 방지합니다.
+* **세부 구현:**
+* 1단계에서 추출된 `[batch_size, sequence_length, hidden_size]` 형태의 3차원 텐서에 절대 Mean Pooling을 적용하지 마세요.
+* 대신 `.view()`나 `.reshape()`(PyTorch 기준) 등을 사용하여 `[batch_size, sequence_length * hidden_size]` 형태의 거대한 1차원 배열로 평탄화(Flattening) 처리를 수행합니다.
+
+
+## 3단계: 물리·열역학적 스칼라 피처 연산 및 병합 (Concatenation)
+
+* **목표:** 서열 임베딩만으로 부족한 2차 구조 및 열역학적 정보를 명시적 수치로 보완합니다.
+* **세부 구현:** 주어진 서열 데이터를 바탕으로 다음 4가지 라이브러리를 각각 호출하여 스칼라 피처를 추출합니다.
+1. **최소 자유 에너지 (MFE):** `ViennaRNA` 패키지를 활용하여 RNA 이차 구조 형성 시의 에너지를 계산합니다.
+2. **DNA-RNA 하이브리드 결합 에너지 (ΔG):** `primer3-py` 패키지를 활용하여 산출합니다.
+3. **녹는점 (Tm):** `Biopython`의 `Bio.SeqUtils.MeltingTemp` 모듈을 활용하여 계산합니다.
+4. **GC 함량 (GC Content):** `Biopython`의 `Bio.SeqUtils.gc_fraction` (또는 `GC`) 모듈을 활용하여 계산합니다.
+
+### 3단계 개선안 및 적용 내역
+
+1. DNA-RNA 하이브리드 결합 에너지(ΔG) 계산 방식 수정
+
+문제점: 초기 코드에서는 primer3.calc_hairpin()을 사용하여 단일 서열의 자가 구조 안정성(Intramolecular)만을 평가했습니다. 이는 가이드 RNA와 타겟 DNA 간의 실질적인 결합 안정성을 묘사하는 원래 프로젝트 계획(RNAduplex 활용)과 다소 차이가 있었습니다.
+
+적용 내역:
+
+Biopython의 Seq.reverse_complement().transcribe() 기능을 활용하여 타겟 DNA로부터 생물학적으로 올바른 방향성을 가진 상보적 가이드 RNA 서열을 생성했습니다.
+
+파라미터 호환성을 위해 타겟 DNA의 'T'를 'U'로 임시 치환한 뒤, ViennaRNA 패키지의 RNA.duplexfold() 모듈을 사용하여 두 가닥 사이의 이종 결합 에너지(Intermolecular)를 정확하게 산출하는 로직으로 전면 교체했습니다.
+
+2. MFE 계산 시 명시적 RNA 서열 변환
+
+문제점: ViennaRNA 패키지의 RNA.fold() 함수는 기본적으로 RNA 열역학 파라미터를 사용하도록 설계되었으나, 기존 코드에서는 DNA 타겟 서열을 그대로 입력하고 있었습니다.
+
+적용 내역: 데이터 무결성을 확보하기 위해 seq.replace("T", "U") 코드를 추가하여, 입력되는 모든 DNA 서열을 RNA 형태(Uracil)로 명시적으로 치환한 후 최소 자유 에너지를 계산하도록 수정했습니다.
+
+3. 모델 학습 에러 방지를 위한 결측치(NaN) 예외 처리
+
+문제점: 입력 서열의 길이가 극도로 짧거나 구조를 형성할 수 없는 특정 염기 조합의 경우, 열역학 연산 라이브러리들이 nan(Not a Number)을 반환할 가능성이 있었습니다. 이러한 결측치는 XGBoost 모델 훈련 시 치명적인 에러나 성능 저하를 유발합니다.
+
+적용 내역: math.isnan() 함수를 도입하여 MFE, 하이브리드 결합 에너지, 녹는점(Tm), GC 함량 등 연산된 모든 피처 값을 사전 검사하는 방어 코드를 구축했습니다. 연산 불가(nan) 판정 시 해당 물리적 상호작용이 존재하지 않는 것으로 간주하여 중립적인 수치인 0.0으로 대체하도록 안전장치를 적용했습니다.
+
+* 연산이 완료된 4개의 연속형 변수 열(Column)을 2단계에서 평탄화한 NT 임베딩 벡터의 뒤에 병합(Concatenation)하여 최종 훈련 피처 세트(X)를 구축합니다.
+
+
+
+## 4단계: 트리 기반 모델 학습 및 베이스라인 성능 비교 지표 출력
+
+* **목표:** 통합된 정형 데이터를 바탕으로 예측 모델을 학습하고, 기존 파인튜닝 모델과의 성과를 동일선상에서 비교합니다.
+* **세부 구현:**
+* 3단계에서 구성된 피처 세트(X)와 절단 효율 라벨(Y)을 XGBoost 또는 LightGBM 모델에 입력하여 재학습시킵니다.
+* 고정된 Test 데이터셋에 대해 추론을 수행하고, `evaluate` 또는 `scipy.stats` / `sklearn.metrics`를 사용하여 다음 4가지 지표를 산출합니다.
+
+```text
+[Phase 4-2 이종 모델 융합 최종 성능 지표]
+----------------------------------------
+Spearman correlation (ρ) : [계산된 값] (비교 핵심 지표)
+Pearson correlation (r)  : [계산된 값]
+Mean Absolute Error (MAE): [계산된 값]
+Mean Squared Error (MSE) : [계산된 값]
+----------------------------------------
+
+## 결과분석
+
+이전 파인튜닝 결과와 비교
+
+Spearman ρ: 0.7867 ➔ 0.7981 (목표치 0.80에 사실상 도달)
+
+MSE: 0.0208 ➔ 0.0196 (오차율 감소)
+
+---
 # 테스트 로그
 * 2026-07-21 : [rosetta test1](../tree/3D_simulation/rosetta_test.ipynb)
 * 2026-07-22 : [rosetta test2](../tree/3D_simulation/rosetta_test2.ipynb)
@@ -410,3 +491,5 @@ Mean Squared Error (MSE) : 0.0208
 * 2026-07-29 : [DNABERT test2](../tree/3D_simulation/DNABERT_base_model.ipynb)
 * 2026-08-03 : [Nucleotide Transformer test1](../tree/3D_simulation/nucleotide_model_test.ipynb)
 * 2026-08-03 : [Nucleotide Transformer test2](../tree/3D_simulation/NT_SaCas9_model_test.ipynb)
+* 2026-08-07 : [Feature Stacking Test](../tree/3D_simulation/Feature_Stacking_Test.ipynb)
+
