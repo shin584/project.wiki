@@ -3,7 +3,7 @@
  - [DNABERT Test](#DNABERT-Test)
  - [Nucleotide Transformer Test](#Nucleotide-Transformer-Test)
  - [Feature Stacking Test](#Feature-Stacking-Test)
- - [Test Log](#Test-Log)
+ - [Test Log](##test-log)
 
 # Rosetta test
 ## Rosetta test1
