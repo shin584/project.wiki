@@ -473,7 +473,8 @@ Pearson correlation (r)  : [계산된 값]
 Mean Absolute Error (MAE): [계산된 값]
 Mean Squared Error (MSE) : [계산된 값]
 ----------------------------------------
-'''
+
+```
 
 ## 결과분석
 
