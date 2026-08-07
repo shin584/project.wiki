@@ -473,6 +473,7 @@ Pearson correlation (r)  : [계산된 값]
 Mean Absolute Error (MAE): [계산된 값]
 Mean Squared Error (MSE) : [계산된 값]
 ----------------------------------------
+'''
 
 ## 결과분석
 
@@ -481,7 +482,7 @@ Mean Squared Error (MSE) : [계산된 값]
 Spearman ρ: 0.7867 ➔ 0.7981 (목표치 0.80에 사실상 도달)
 
 MSE: 0.0208 ➔ 0.0196 (오차율 감소)
-'''
+
 ---
 
 # Test Log
