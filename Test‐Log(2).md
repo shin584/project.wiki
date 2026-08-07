@@ -495,3 +495,4 @@ MSE: 0.0208 ➔ 0.0196 (오차율 감소)
 * 2026-08-03 : [Nucleotide Transformer test2](../tree/3D_simulation/NT_SaCas9_model_test.ipynb)
 * 2026-08-07 : [Feature Stacking Test](../tree/3D_simulation/Feature_Stacking_Test.ipynb)
 
+---
