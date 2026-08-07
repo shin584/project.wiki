@@ -482,7 +482,6 @@ Spearman ρ: 0.7867 ➔ 0.7981 (목표치 0.80에 사실상 도달)
 
 MSE: 0.0208 ➔ 0.0196 (오차율 감소)
 
----
 
 # Test Log
 
@@ -494,5 +493,3 @@ MSE: 0.0208 ➔ 0.0196 (오차율 감소)
 * 2026-08-03 : [Nucleotide Transformer test1](../tree/3D_simulation/nucleotide_model_test.ipynb)
 * 2026-08-03 : [Nucleotide Transformer test2](../tree/3D_simulation/NT_SaCas9_model_test.ipynb)
 * 2026-08-07 : [Feature Stacking Test](../tree/3D_simulation/Feature_Stacking_Test.ipynb)
-
----
