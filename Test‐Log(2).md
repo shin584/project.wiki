@@ -3,7 +3,7 @@
  - [DNABERT Test](#DNABERT-Test)
  - [Nucleotide Transformer Test](#Nucleotide-Transformer-Test)
  - [Feature Stacking Test](#Feature-Stacking-Test)
- - [Test Log](#테스트-로그)
+ - [Test Log](#Test-Log)
 
 # Rosetta test
 ## Rosetta test1
@@ -484,7 +484,7 @@ MSE: 0.0208 ➔ 0.0196 (오차율 감소)
 
 ---
 
-# 테스트 로그
+# Test Log
 
 * 2026-07-21 : [rosetta test1](../tree/3D_simulation/rosetta_test.ipynb)
 * 2026-07-22 : [rosetta test2](../tree/3D_simulation/rosetta_test2.ipynb)
