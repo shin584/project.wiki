@@ -552,239 +552,232 @@ MSE: 0.0208 ➔ 0.0196 (오차율 감소)
 | **현재 모델 전용** | **Tree SHAP** | Summary Plot, 물리 피처 랭킹 | X | O[cite: 1] | 차원 불균형(`colsample_bytree`) 튜닝 지표, '모델 근거' 물리 수치 표 연동[cite: 1] |
 | **현재 모델 전용** | **Attention Rollout** | 토큰 간 어텐션 히트맵 | X | O[cite: 1] | 백본 레이어 드롭(경량화) 기준 마련, XAI 심층 분석 탭 연동 |
 
-## 모델 심층 분석 파이프라인 및 세부 구현 명세서 (최종 개정안)
+```markdown
+
+## [최종 확정판] SaCas9 모델 심층 분석 및 XAI 비교 검증 계획서
 
 ### 1. 파이프라인 전체 아키텍처
 
 ```
+
 [Step 1] 데이터 격리 및 모델 인터페이스 표준화
-    ├── 10% Independent Testset 원천 격리 (모든 학습·튜닝 배제)[cite: 2]
-    ├── Model A (CNN+RNN) & Model B (NT + 4 Thermo + XGBoost) E2E 래퍼 구축[cite: 1, 2]
-    └── 원본 예측값 유지 원칙 준수 (성능 비교 시 미보정, 스케일 차이는 시각화에만 활용)
-           │
-           ▼
+├── 10% Independent Testset (515개) 원천 격리 (모든 학습·튜닝 배제, SHA256 검증)
+├── ID 체계 분리: sample_id (0~514) ↔ original_id (원본 행 번호) 매핑
+├── Model A (CNN+RNN) & Model B (NT + 4 Thermo + XGBoost) E2E 래퍼 구축
+└── 원본 예측값 유지 원칙 준수 (성능 비교 시 미보정, 스케일 차이는 시각화에만 활용)
+│
+▼
 [Step 2] 서열 레벨 백본 표현력 비교 (Integrated Gradients)
-    ├── Attribution Layer 및 Baseline 명시적 고정 (Embedding-level IG)[cite: 1, 2]
-    ├── Model A: One-hot CNN+RNN 전체 대상 vs Model B: NT Phase 4 회귀 모델 대상[cite: 1, 2]
-    └── 모델 간 절대 크기 비교 금지 ➔ Sequence 내부 정규화 Attribution 기반 위치별 분포 비교
-           │
-           ▼
+├── Model A: One-hot 입력 레이어 대상 역전파 (Baseline: All-zero One-hot)
+├── Model B: NT Phase 4 회귀 모델의 (batch, 7, 1280) Token Embedding 대상 역전파
+│            (사전 Forward/Shape 검증 필수, Baseline: Zero Embedding Vector 고정)
+└── 6-mer 토큰 attribution의 6bp 균등 배분(Deterministic Projection) 가정 명시
+➔ Sequence 내부 L1 정규화 기반 PAM(NNGRRT) 및 Seed 상대 분포 비교
+│
+▼
 [Step 3] 생물학적 변이 시뮬레이션 (ISM & Mismatch)
-    ├── ISM: Absolute ΔScore 및 Relative ΔScore (|WT| ≤ ε 예외 처리 적용)
-    └── Mismatch Profiling: Single 전수 조사 + 대표 2~3bp 복합 변이 (생성 규칙 및 Random Seed 고정)
-           │
-           ▼
-[Step 4] Model B 이종 융합 3단계 심층 검증 & 어텐션 분석[cite: 1]
-    ├── ① Ablation: 동일 Dev/CV/Seed로 독립 재학습 ➔ Paired Bootstrap 기반 통계 검증[cite: 1, 2]
-    ├── ② Tree SHAP: 8,964개 전수 계산 ➔ Top-20 + 물리 4종 분리 + Aggregate Physical 기여도 산출[cite: 1]
-    ├── ③ Dependence Plot: 비선형 패턴 추출 (Feature-Response 관계 분석, 생물학적 지식 대조)[cite: 1]
-    └── ④ Attention Rollout: Layer/Head 집계, Residual 반영, Special Token 제거, Nucleotide 매핑
-           │
-           ▼
+├── ISM: 108개 변이 전수 생성 (Model B 변이마다 물리 피처 실시간 재연산)
+│        ism_delta: (515, 36, 3) 저장 (사전식 alternative base 고정)
+│        Relative ΔScore 산출 시 |WT| ≤ 10^-4 NaN 마스킹 처리
+└── Mismatch Profiling:
+├── Single: mismatch_single_delta (515, 36, 3) + mismatch_single_min (515, 36)
+└── Complex: random_seed=42 기반 고정 15개 시나리오 ➔ mismatch_complex (515, 15)
+(mutation_id, positions, ref, alt, region 메타데이터 동봉)
+│
+▼
+[Step 4] Model B 이종 융합 3단계 심층 검증 & 어텐션 분석
+├── ① Ablation: NT Only vs Physical Only vs Full (동일 Dev/CV/Seed 독립 재학습)
+│               ➔ Paired Bootstrap (1,000회, 95% CI) 기반 통계적 유의성 검증
+├── ② Tree SHAP: 8,964개 전수 계산 ➔ Top-20 + 물리 4종 분리 + Aggregate Physical 기여도 산출
+├── ③ Dependence Plot: 물리 피처 4종 비선형 패턴 추출 (Feature-Response 관계 분석)
+└── ④ Attention Rollout: 0.5A + 0.5I 적용 후 Row-normalization 수행
+Special Token 제거 및 서열 매핑 (Information Dependency 규정)
+│
+▼
 [Step 5] 정량적 Case Study 선별 및 E2E 결과 리포트 표준화
-    ├── Discordant 선정 기준 체계화 (Primary: 사분위수 조건 / Secondary: 개선율 조건 분리)
-    ├── Per-sample Physical SHAP 저장 (개별 서열 단위 물리 피처 기여도 직접 추적)[cite: 1]
-    └── 대시보드(팀원 3) 및 피드백(팀원 1) 연동 표준 JSON/CSV Export[cite: 1]
+├── 케이스 선별: Primary Discordant(우선) ➔ 부족 시 Secondary로 보충 (상위 5개)
+│                Concordant (상위 5개) ➔ 총 10개 대표 Case 심층 분석
+├── Per-sample Physical SHAP 저장 (물리 피처의 예측값 이동 기여 방향 서술)
+└── 아티팩트 분리 Export:
+├── model_analysis_arrays.npz (전체 515개 다차원 텐서)
+└── model_analysis_summary.json (표준 Export 스키마 준수)
 
 ```
 
-### 2. 세부 단계별 구현 명세
+---
+
+### 2. 테스트 개요 및 고정 아키텍처 규격
+
+* **공통 평가 데이터셋**: 전체 SaCas9 5,145개 데이터 중 5-Fold CV에서 완전 격리된 **10% Independent Testset (515개 서열, SHA256 체크섬 검증)**[cite: 2].
+  * **ID 체계 분리**: 데이터 누수 방지 및 추적성 확보를 위해 `test_metadata.csv` 내에 **`sample_id` (Testset 내부 고정 인덱스 0~514)**와 **`original_id` (원본 데이터의 기존 고유 행 번호/ID)**, **`sequence_hash`**를 명확히 구분하여 보존.
+* **대상 모델 및 파이프라인 규격**:
+  * **Model A (이전 모델)**: $36\text{bp} \times 4$ One-hot $\rightarrow$ CNN+RNN $\rightarrow$ 절단 효율 예측[cite: 2].
+  * **Model B (현재 융합 모델)**:
+    * $36\text{bp}$ 서열 $\rightarrow$ 6-mer Tokenizer $\rightarrow$ `[CLS]` 포함 **$7\text{ tokens} \times 1,280\text{ hidden} = 8,960\text{차원}$** Flattened 임베딩[cite: 1].
+    * $+$ ViennaRNA/Biopython 기반 **$4\text{종 물리 피처}$** (MFE, RNAduplex $\Delta G$, Tm, GC Content)[cite: 1].
+    * $=$ **총 $8,964\text{차원}$ 피처 세트 $\rightarrow$ XGBoost Regressor** $\rightarrow$ 절단 효율 예측[cite: 1].
+* **원본 예측값 유지 원칙**: 성능 비교 지표($\rho$, $r$, MAE, MSE) 산출 시 두 모델의 예측 스케일을 임의로 보정하지 않음 (시각화 정규화에만 제한적 활용)[cite: 1, 2].
+
+---
+
+### 3. 세부 검증 단계별 명세
+
+#### [Step 1] 데이터 격리 및 모델 인터페이스 표준화
+* **데이터셋 격리**: 515개 고정 Testset 로드 및 SHA256 해시 검증을 통해 데이터 누수 원천 차단[cite: 2].
+* **통합 추론 래퍼 구축**:
+  * `Model_A_Predictor(sequences)`: One-hot 인코딩 $\rightarrow$ CNN+RNN 순전파 추론[cite: 2].
+  * `Model_B_Predictor(sequences)`: 서열 $\rightarrow$ NT 임베딩 추출 $\rightarrow$ 4종 물리 피처 실시간 연산 $\rightarrow$ XGBoost 회귀 추론[cite: 1].
+* **스케일 점검**: 두 모델의 예측값 분포를 사전 진단하되, 지표 계산 시 스케일 보정 없이 원본 값 유지[cite: 1, 2].
+
+#### [Step 2] 서열 레벨 백본 표현력 비교 (Integrated Gradients)
+* **Model A IG**: One-hot 입력 레이어 대상 역전파, Baseline은 All-zero One-hot 텐서(`[0, 0, 0, 0]`)[cite: 2].
+* **Model B IG 구조 검증 및 Baseline 고정**:
+  * **사전 검증 제약 조건**: IG 실행 전 NT Phase 4 회귀 헤드 모델의 실제 Forward 구조와 Embedding Tensor Shape을 검사하여, **`(batch, 7, 1280)` Continuous Embedding 텐서를 Attribution 대상으로 직접 사용할 수 있음을 사전에 검증(Assertion)**함[cite: 1].
+  * 토큰 ID에 직접 그래디언트를 적용하거나 임의의 중간 Hidden Layer를 선택하지 않으며, 검증 실패 시 오류를 발생시키고 실행을 중단.
+  * **Baseline**: 사전 검증된 **Zero Embedding Vector ($7 \times 1,280$ 영텐서)**를 고정 reference로 주입.
+* **염기 단위 투영 가정**:
+  * 6-mer 토큰 단위 attribution을 36bp 서열로 매핑할 때, **각 토큰이 관할하는 6개 염기에 균등 분배하는 결정론적 투영(Deterministic Projection Rule)을 분석 가정으로 채택**하며, 이는 모델이 개별 뉴클레오타이드를 독립적으로 인지한 절대적 증거가 아님을 명시.
+* **분석 방식**: 절대 수치 비교를 배제하고, 서열 내부 L1 정규화 Attribution 기반 위치별(특히 PAM `NNGRRT` 및 Seed 1~8bp) 상대 분포를 1:1 대조[cite: 2].
+
+#### [Step 3] 생물학적 변이 시뮬레이션 (ISM & Mismatch)
+* **인실리코 포화 돌연변이 (ISM)**:
+  * $36\text{bp} \times 3\text{개 대립 염기} = 108\text{개 변이체}$ 전수 생성 (Model B는 변이마다 물리 피처 재계산)[cite: 1, 2].
+  * **대립 염기 순서 고정**: `['A', 'C', 'G', 'T']` 중 WT를 제외한 사전식 순서(`sorted(list({'A','C','G','T'} - {WT}))`)로 인덱싱.
+  * **배열 저장 규격**: `ism_delta: (515, 36, 3)` (Axis 0: 샘플 0~514, Axis 1: 위치 0~35, Axis 2: 사전식 alternative base 3개).
+  * **Relative $\Delta \text{Score}$ 가드레일**: $|\text{Score}_{\text{WT}}| \le 10^{-4}$인 경우 분모 폭발을 막기 위해 계산에서 제외하고 NaN 마스킹 처리.
+* **Single Mismatch 명확화**:
+  * **원본 데이터 보존**: `mismatch_single_delta: (515, 36, 3)` (3개 치환 정보 완전 보존).
+  * **대표값 단일화**: 요약 데이터는 최악의 효율 저하를 나타내는 **`mismatch_single_min: (515, 36)` (3개 치환 중 Min 집계)** 하나만을 명확히 산출하여 축 모호성 제거.
+* **대표 복합 Mismatch ($M=15$ 시나리오 고정)**:
+  * `random_seed=42` 기반 고정 시나리오 총 15개(Seed 5개 + Distal 5개 + Intermittent 5개) 적용.
+  * 결과 배열 `mismatch_complex: (515, 15)`와 함께 각 인덱스의 `mutation_id`, `positions`, `ref_bases`, `alt_bases`, `region` 메타데이터 JSON 동봉.
+
+#### [Step 4] Model B 이종 융합 3단계 심층 검증 & 어텐션 분석
+* **① Physical Feature Ablation Test**:
+  * `Model B-Embedding (8,960d)`, `Model B-Physical (4d)`, `Model B-Full (8,964d)` 3종 모델을 동일 Dev Set, 동일 5-Fold CV, 동일 Seed, 동일 XGBoost 프로토콜로 각각 독립 재학습[cite: 1, 2].
+  * 515개 Testset에 대해 **동일 샘플 페어 기반 Paired Bootstrap (1,000회, 95% CI)**을 수행하여 통계적 유의성 검증[cite: 1, 2].
+* **② Tree SHAP 기여도 산출**:
+  * 8,964개 전체 피처 대상 Tree SHAP 연산 후, Top-20 서열 임베딩과 4개 물리 피처를 시각화에서 명시적 분리[cite: 1].
+  * `Aggregate Physical SHAP Contribution`($\sum_{i \in \text{phys}} |\text{SHAP}_i|$)을 산출하여 물리 군집의 총 기여 비율 도출.
+* **③ SHAP Dependence Plot 및 해석 가드레일**:
+  * 4개 물리 피처에 대해 `Feature Value vs SHAP Value` 산점도 도출[cite: 1].
+  * 피처-응답 간 비선형 패턴(Feature-Response Relationship)이 기지의 CRISPR 분자생물학 지식과 정성적으로 부합하는지 검토하는 것으로 한정.
+* **④ Attention Rollout 연산 순서 고정**:
+  * **연산 순서 고정 규칙**: Raw Attention Matrix $A$에 대해 **$\tilde{A} = 0.5A + 0.5I$를 먼저 적용한 후 Row-normalization을 수행**하며, 이 순서를 모든 분석에서 고정 적용.
+  * Special Token(`[CLS]`) 제거 후 서열 좌표계 매핑.
+  * 최종 결과는 '모델 내부 정보 의존도(Information Dependency)'로 엄밀히 규정.
+
+#### [Step 5] 정량적 Case Study 선별 및 아티팩트 Export
+* **케이스 선별 및 Secondary 목적 확정**:
+  * 잔차 정의: $e_A = |y - \hat{y}_A|$, $e_B = |y - \hat{y}_B|$
+  * **Primary Discordant (우선 선별군)**: $e_A \ge Q_{75}(e_A) \quad \text{AND} \quad e_B \le Q_{25}(e_B)$
+  * **Secondary Discordant (후보군 확장용)**: $\frac{e_A - e_B}{e_A} \ge 0.5 \quad \left(\text{단, } e_A \ge \text{Median}(e_A)\right)$
+    * *적용 규칙*: Primary Discordant 조건을 만족하는 표본에서 상위 5개를 우선 선정하되, **Primary 대상이 5개 미만일 경우에 한해 Secondary Discordant에서 부족분을 순차 보충**함.
+  * **Concordant (공통 예측 일치군)**: $e_A \le Q_{25}(e_A) \quad \text{AND} \quad e_B \le Q_{25}(e_B)$ (상위 5개 선정).
+* **심층 분석 대상 샘플 상한선**: Discordant 5개 + Concordant 5개 = **총 10개 대표 Case** 한정.
+* **Per-sample Physical SHAP 저장 및 해석**:
+  * 개별 샘플 단위 물리 피처의 SHAP 기여도를 저장하고, "물리 피처의 SHAP contribution이 Model B의 예측값을 실제 정답 방향으로 이동시키는 데 긍정적으로 기여했다"로 기술[cite: 1].
+
+---
+
+### 4. 표준 Export 스키마 (`model_analysis_summary.json`)
+
+대용량 다차원 배열은 `model_analysis_arrays.npz`로 분리 저장하고, 메타데이터 및 대표 10개 Case Study 데이터는 다음 표준 JSON 스키마 규격으로 `model_analysis_summary.json`에 저장합니다.
 
-#### **Step 1: 데이터 격리 및 모델 인터페이스 표준화**
-
-* **데이터셋 격리 원칙**:
-* 90% Development Set(5-Fold 교차 검증 적용)과 **10% Independent Testset**을 완전히 분리합니다.
-
-
-* 10% Independent Testset은 모든 모델 학습, 하이퍼파라미터 튜닝, 특성 선택 과정에서 철저히 배제되며, 최종 평가 및 XAI 분석에만 단 1회 활용합니다.
-
-
-
-* **통합 추론 래퍼 (Unified Interface)**:
-* `Model_A_Predictor(sequences)`: One-hot 텐서 변환 $\rightarrow$ CNN+RNN 순전파 추론.
-
-
-* `Model_B_Predictor(sequences)`: 서열 $\rightarrow$ NT 임베딩 추출 $\rightarrow$ 4종 물리 피처(MFE, $\Delta G$, Tm, GC) 실시간 연산 $\rightarrow$ XGBoost 회귀 추론.
-
-
-
-
-* ** 원본 예측값 보정 원칙 **:
-* 두 모델의 성능 벤치마크($\rho$, $r$, MAE, MSE) 산출 시 **모델 원본 출력 스케일을 절대 임의로 보정(Calibrate/Rescale)하지 않습니다**.
-
-
-* 사전 진단을 통해 확인된 모델 간 예측값 스케일 차이는 사후 시각화 정규화(Visualization Normalization) 용도로만 한정하여 사용합니다.
-
-
-
-#### **Step 2: 서열 레벨 백본 표현력 비교 (Integrated Gradients)**
-
-* ** Layer 및 Baseline 정의 **:
-* **Model A**: One-hot 입력 텐서 구간을 미분 대상으로 지정하고, All-zero One-hot 텐서(`[0, 0, 0, 0]`)를 Baseline으로 고정합니다.
-
-
-* **Model B**: 트리와 물리 피처가 결합되기 전인 **'NT Phase 4 미세조정 회귀 모델'의 첫 번째 Token Embedding Layer**를 미분 대상으로 지정하며, 토크나이저의 `[PAD]` 또는 `[UNK]` 임베딩 벡터를 Baseline으로 고정합니다.
-
-
-
-
-* ** Sequence 내부 정규화 Attribution 비교 **:
-* 서로 다른 모델 간의 Raw Attribution 절대 수치를 1:1로 직접 크기 비교하지 않습니다.
-* 서열 내부에서 L1 정규화($\text{Attr}_{\text{norm}} = \frac{\vert{}\text{Attr}_i\vert{}}{\sum_j \vert{}\text{Attr}_j\vert{}}$) 또는 Min-Max 스케일링을 수행한 후, "36bp 서열 내에서 PAM(`NNGRRT`) 및 Seed 영역에 상대적 가중치가 어떻게 분포하는가"의 패턴을 비교합니다.
-
-
-
-
-* **결과 표기**: 리포트에 `Model A: One-hot CNN+RNN (Full)`, `Model B: NT Phase 4 Backbone (Pre-stacking)`으로 명시하여 분석 범위를 한정합니다.
-
-
-
-#### **Step 3: 생물학적 변이 시뮬레이션 (ISM & Mismatch)**
-
-* ** ISM (In-silico Saturation Mutagenesis) 예외 처리 **:
-* 36bp 전 위치의 1:1 염기 치환 변이체 ($36 \times 3 = 108$개) 생성 및 Model B 물리 피처 실시간 재연산.
-
-
-* **Absolute $\Delta \text{Score}$**: $\text{Score}_{\text{mutant}} - \text{Score}_{\text{WT}}$
-* **Relative $\Delta \text{Score}$**: $\frac{\text{Score}_{\text{mutant}} - \text{Score}_{\text{WT}}}{\vert{}\text{Score}_{\text{WT}}\vert{}}$ 산출.
-* **예외 가드레일**: $\vert{}\text{Score}_{\text{WT}}\vert{} \le \epsilon$ ($10^{-4}$)인 경우 분모 폭발을 방지하기 위해 Relative $\Delta \text{Score}$를 계산하지 않고 `NaN` 또는 결측 플래그로 마스킹합니다.
-
-
-
-
-* ** Mismatch Profiling 규칙 및 시드 고정 **:
-* **Single Mismatch**: 1~36bp 전 위치에 대해 1bp 변이 전수 조사.
-* **2~3bp 복합 Mismatch**: 재현성을 위해 고정된 Random Seed(`seed=42`)를 사용하며, 구획별 생성 규칙을 명확히 정의합니다:
-* `Seed 집중 변이`: PAM 인접 1~8bp 영역 내 연속 2bp / 3bp 치환.
-* `Distal 집중 변이`: 9~28bp 영역 내 연속 2bp / 3bp 치환.
-* `Intermittent (분산) 변이`: Seed 영역 1개 + Distal 영역 1~2개 조합을 사전 정의된 위치 인덱스로 고정 생성.
-
-
-
-#### Step 4: Model B 이종 융합 3단계 심층 검증 & 어텐션 분석
-
-
-
-**1. [1단계] 성능 기여 인과성 증명 (Ablation Test) )**
-
-* **독립 재학습 프로토콜**:
-* `Model B-Embedding`: NT Embedding Only ($8,960$차원)
-
-
-* `Model B-Physical`: 4 Physical Features Only ($4$차원)
-
-
-* `Model B-Full`: NT Embedding + Physical ($8,964$차원)
-
-
-* 위 3개 모델은 **동일한 90% Development Set, 동일한 5-Fold 분할, 동일한 Random Seed 및 XGBoost 하이퍼파라미터 프로토콜**로 각각 독립 재학습합니다.
-
-
-
-
-* **통계적 검증**: 격리된 10% Independent Testset에 대해 추론하고, 성능 지표($\Delta \rho$, $\Delta \text{MSE}$)의 통계적 유의성을 Paired Bootstrap (반복수 1,000회, 95% 신뢰구간)으로 검정합니다.
-
-
-
-**2. [2단계] 피처 활용도 규명 (Tree SHAP) **
-
-* **산출 및 시각화 분리**:
-* 전체 $8,964$개 피처에 대해 Tree SHAP Value를 전수 연산합니다.
-
-
-* 대시보드 렌더링 시 **Top-20 서열 임베딩 피처**와 4종 물리 피처(MFE, $\Delta G$, Tm, GC)를 별도의 시각화 블록으로 분리합니다.
-
-
-
-
-* **Aggregate Physical SHAP Contribution**:
-* 4개 물리 피처의 SHAP 절대값을 합산($\sum_{i \in \text{phys}} \vert{}\text{SHAP}_i\vert{}$)하여 전체 feature contribution 대비 물리 피처 군집의 순수 기여 비율을 도출합니다.
-
-
-
-**3. [3단계] 비선형 작용 방향성 추적 (SHAP Dependence Plot) (반영 완료)**
-
-* **해석 가드레일**:
-* Dependence Plot은 모델이 학습한 피처-응답 간 관계(Feature-Response Relationship)를 나타내며, 생물학적 인과관계를 직접 입증하는 것이 아님을 명시합니다.
-
-
-* **생물학적 지식 대조**:
-* 도출된 비선형 곡선(예: RNAduplex $\Delta G$ 안정화 구간에 따른 SHAP 상승, 과도한 2차 구조 형성 시 페널티 부여 등)이 기지의 CRISPR 분자생물학 메커니즘과 정성적으로 부합하는지 비교 검토합니다.
-
-
-
-
-
-**4. [어텐션 분석] 상호작용 시선 추적 (Attention Rollout) **
-
-* **수학적 연산 및 전처리 규칙**:
-* **Layer/Head Aggregation**: 각 레이어에서 Multi-head Attention 행렬을 평균(Mean) 풀링합니다.
-* **Residual Connection 반영**: 정보 흐름 유지를 위해 단위 행렬을 합산하고 정규화합니다: $\tilde{A} = 0.5A + 0.5I$.
-* **Special Token 제거**: `[CLS]`, `[SEP]` 등 특수 토큰 행/열을 제거한 후 재정규화합니다.
-* **Token-to-Nucleotide Mapping**: NT 토크나이저의 k-mer/토큰 경계를 파싱하여 최종 산출물을 $36 \times 36$ DNA 염기 서열 좌표계로 투영합니다.
-
-
-* **해석 가드레일**: 산출된 결과는 '모델 내부의 정보 의존도(Information Dependency)'이며, DNA 풀림이나 결합의 물리적 직접 증거로 과대 해석하지 않습니다.
-
-#### **Step 5: 정량적 Case Study 선별 및 E2E 결과 리포트 표준화**
-
-* ** Discordant 선정 기준 이원화 **:
-* 잔차 정의: $e_A = \vert{}y - \hat{y}_A\vert{}$, $e_B = \vert{}y - \hat{y}_B\vert{}$
-* **Primary 기준 (엄격한 사분위수 분리)**:
-
-$$e_A \ge Q_{75}(e_A) \quad \text{AND} \quad e_B \le Q_{25}(e_B)$$
-
-
-* **Secondary 기준 (상대적 개선율)**:
-
-$$\frac{e_A - e_B}{e_A} \ge 0.5 \quad \left(\text{단, } e_A \ge \text{Median}(e_A)\right)$$
-
-
-* Primary 조건을 우선 만족하는 표본을 선별하고, 케이스 수가 부족할 경우에만 보조적으로 Secondary 기준을 적용하여 표본의 임의성을 배제합니다.
-
-
-* ** Per-sample Physical SHAP 추적 **:
-* 선별된 개별 Discordant 샘플에 대해 $4$종 물리 피처의 개별 SHAP 값($\text{SHAP}_{\text{MFE}}, \text{SHAP}_{\Delta G}, \text{SHAP}_{\text{Tm}}, \text{SHAP}_{\text{GC}}$)을 함께 저장합니다.
-
-
-* "Model A가 놓친 오차를 Model B의 특정 물리 피처(예: $\Delta G$의 음의 보정)가 얼마나 정답 방향으로 밀어주었는가"를 정량적으로 직접 입증합니다.
-
-
-
-
-* **표준 Export 스키마 (JSON)**:
 ```json
 {
-  "case_id": "DISCORDANT_P01",
-  "sequence": "ACTG...NNGRRT",
-  "true_score": 0.82,
-  "model_a": {"pred_raw": 0.58, "error": 0.24},
-  "model_b": {"pred_raw": 0.80, "error": 0.02},
-  "per_sample_physical_shap": {
-    "mfe": 0.041,
-    "dg": 0.078,
-    "tm": -0.005,
-    "gc": 0.012,
-    "aggregate_physical_contribution": 0.136
+  "metadata": {
+    "testset_version": "SaCas9_v4_independent_10pct",
+    "total_samples": 515,
+    "sha256_checksum": "a3f8c2...e91b",
+    "model_b_architecture": {
+      "tokenizer": "6-mer",
+      "tokens": 7,
+      "hidden_dim": 1280,
+      "flattened_dim": 8960,
+      "physical_dim": 4,
+      "total_feature_dim": 8964
+    },
+    "array_axis_definitions": {
+      "ism_delta": ["sample_id (0~514)", "position (0~35)", "alternative_base (lexicographical 3 bases)"],
+      "mismatch_single_delta": ["sample_id (0~514)", "position (0~35)", "alternative_base (3 bases)"],
+      "mismatch_single_min": ["sample_id (0~514)", "position (0~35)"],
+      "mismatch_complex": ["sample_id (0~514)", "scenario_id (0~14)"]
+    }
   },
-  "ism": {
-    "absolute_delta": [[...]],
-    "relative_delta": [[...]],
-    "zero_masked_indices": []
+  "global_evaluation": {
+    "ablation_results": {
+      "embedding_only": {"spearman": 0.7712, "pearson": 0.7820, "mae": 0.1190, "mse": 0.0225},
+      "physical_only": {"spearman": 0.5120, "pearson": 0.5240, "mae": 0.1580, "mse": 0.0380},
+      "full_model": {"spearman": 0.7981, "pearson": 0.8090, "mae": 0.1088, "mse": 0.0196},
+      "paired_bootstrap_95ci": {
+        "delta_spearman": [0.0182, 0.0354],
+        "delta_mse": [-0.0041, -0.0018]
+      }
+    },
+    "aggregate_physical_shap_contribution_ratio": 0.0842
   },
-  "mismatch": {
-    "single_mismatch": [...],
-    "representative_seed_distal": {...}
-  },
-  "integrated_gradients": {
-    "model_a_norm_attr": [...],
-    "model_b_phase4_norm_attr": [...]
-  },
-  "attention_rollout": {
-    "raw_token_dim": 12,
-    "nucleotide_mapped_36x36": [[...]]
-  }
+  "complex_mismatch_metadata": [
+    {
+      "scenario_index": 0,
+      "mutation_id": "seed_consecutive_2bp_pos1_2",
+      "region": "Seed",
+      "positions": [1, 2],
+      "description": "PAM adjacent consecutive 2bp mismatch"
+    }
+  ],
+  "case_studies": [
+    {
+      "case_id": "DISCORDANT_P01",
+      "sample_id": 42,
+      "original_id": 418,
+      "sequence": "GCTAGCTAGCTAGCTAGCTAGCTAGCTANNGRRT",
+      "true_score": 0.8200,
+      "model_a": {
+        "pred_raw": 0.5800,
+        "error": 0.2400
+      },
+      "model_b": {
+        "pred_raw": 0.8010,
+        "error": 0.0190
+      },
+      "case_type": "Primary Discordant",
+      "per_sample_physical_values": {
+        "mfe": -12.4,
+        "dg": -28.6,
+        "tm": 68.5,
+        "gc": 55.5
+      },
+      "per_sample_physical_shap": {
+        "mfe": 0.0412,
+        "dg": 0.0785,
+        "tm": -0.0051,
+        "gc": 0.0120,
+        "interpretation": "Physical features SHAP contribution positively shifted Model B prediction towards ground truth"
+      },
+      "integrated_gradients": {
+        "model_a_norm_attr_36bp": [0.012, 0.015, 0.085],
+        "model_b_phase4_projected_norm_attr_36bp": [0.008, 0.009, 0.124]
+      },
+      "attention_rollout": {
+        "token_matrix_dim": [7, 7],
+        "projected_nucleotide_matrix_dim": [36, 36],
+        "note": "Represents internal information dependency, not physical cleavage proof"
+      }
+    }
+  ]
 }
+
+```
+
+```
+
+---
+
+모든 계획과 기술적 제약, 아키텍처 다이어그램, 표준 스키마가 통합되었습니다.
+
+이제 **Step 1(10% 독립 Testset 무결성 검증, `sample_id` ↔ `original_id` 매핑, Model A / Model B E2E 추론 인터페이스 클래스 구현) 실행 프롬프트** 생성을 시작할까요?
+
 ```
 ---
 
