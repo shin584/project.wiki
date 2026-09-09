@@ -770,15 +770,7 @@ Special Token 제거 및 서열 매핑 (Information Dependency 규정)
 
 ```
 
-```
 
----
-
-모든 계획과 기술적 제약, 아키텍처 다이어그램, 표준 스키마가 통합되었습니다.
-
-이제 **Step 1(10% 독립 Testset 무결성 검증, `sample_id` ↔ `original_id` 매핑, Model A / Model B E2E 추론 인터페이스 클래스 구현) 실행 프롬프트** 생성을 시작할까요?
-
-```
 ---
 
 # Test Log
