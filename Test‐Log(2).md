@@ -552,13 +552,13 @@ MSE: 0.0208 ➔ 0.0196 (오차율 감소)
 | **현재 모델 전용** | **Tree SHAP** | Summary Plot, 물리 피처 랭킹 | X | O[cite: 1] | 차원 불균형(`colsample_bytree`) 튜닝 지표, '모델 근거' 물리 수치 표 연동[cite: 1] |
 | **현재 모델 전용** | **Attention Rollout** | 토큰 간 어텐션 히트맵 | X | O[cite: 1] | 백본 레이어 드롭(경량화) 기준 마련, XAI 심층 분석 탭 연동 |
 
-```markdown
 
-## [최종 확정판] SaCas9 모델 심층 분석 및 XAI 비교 검증 계획서
+
+## [최종 확정판] SaCas9 모델 심층 분석 및 XAI 비교 검증 계획서(구현용)
 
 ### 1. 파이프라인 전체 아키텍처
 
-```
+```markdown
 
 [Step 1] 데이터 격리 및 모델 인터페이스 표준화
 ├── 10% Independent Testset (515개) 원천 격리 (모든 학습·튜닝 배제, SHA256 검증)
