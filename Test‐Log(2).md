@@ -770,6 +770,11 @@ Special Token 제거 및 서열 매핑 (Information Dependency 규정)
 
 ```
 
+## SaCas9 모델 분석 중 기존 모델과 NT모델 테스트셋 불일치 발견
+XAI 분석(xai_test/)에서 기존에 체크인돼 있던 train/val/test.csv가 현재 seed=42 Testset 기준과 불일치함을 발견 — Testset 고유 서열 464개 중 460개가 train.csv에 존재(사실상 전량 누수). 
+대응:
+- test_dataset_verifier.compute_split_indices()를 단일 기준으로 삼아 seed=42 torch.randperm의 뒤 10%를 Testset으로 고정, SHA-256으로 서열 동일성 검증.
+- dev_split.build_dev_split()이 **같은 permutation의 앞 90%**에서 train/val을 재구성 → 사후 필터링 없이 구조적으로 Testset과 분리 (val은 Testset과 동일한 514행).
 
 ---
 
