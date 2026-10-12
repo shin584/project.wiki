@@ -776,6 +776,22 @@ XAI 분석(xai_test/)에서 기존에 체크인돼 있던 train/val/test.csv가 
 - test_dataset_verifier.compute_split_indices()를 단일 기준으로 삼아 seed=42 torch.randperm의 뒤 10%를 Testset으로 고정, SHA-256으로 서열 동일성 검증.
 - dev_split.build_dev_split()이 **같은 permutation의 앞 90%**에서 train/val을 재구성 → 사후 필터링 없이 구조적으로 Testset과 분리 (val은 Testset과 동일한 514행).
 
+## 물리 피처의 영향 분석
+
+| 모델 | 특성(Features) | Spearman | Pearson | MAE | MSE |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| **Embedding-only** | NT 임베딩 (8,960차원) | 0.8427 | 0.8573 | 0.0929 | 0.01425 |
+| **Physical-only** | 4가지 물리적 특성 | 0.7479 | 0.7568 | 0.1287 | 0.02384 |
+| **Full** | 둘 다 사용 (8,964차원) | 0.8447 | 0.8588 | 0.0933 | 0.01416 |
+
+아래의 95% 신뢰구간은 페어드 부트스트랩(Paired Bootstrap) 검정 결과입니다:
+- **Full vs Physical-only**: ΔSpearman 구간은 +0.071 ~ +0.124이며, ΔMSE 구간은 −0.0117 ~ −0.0077입니다. 두 구간 모두 0을 포함하지 않으므로, Full 모델이 4가지 물리적 특성만 단독으로 사용한 모델보다 확실히 우수합니다.
+- **Full vs Embedding-only**: ΔSpearman 구간은 −0.0009 ~ +0.0050이며, ΔMSE 구간은 −0.00025 ~ +0.00008입니다. 두 구간 모두 0을 포함하므로, 임베딩에 물리적 특성을 추가하는 것은 유의미한 성능 향상을 가져오지 못합니다.
+
+추가적인 두 가지 시사점:
+- 4가지 물리적 특성만으로도 Spearman 약 0.75에 도달하며, 이는 꽤 준수한 성능입니다.
+- 요약 파일에 따르면 Full 모델의 전체 SHAP 기여도 중 물리적 특성이 차지하는 비중은 약 0.012%에 불과합니다(`aggregate_physical_shap_contribution_ratio = 1.17e-4`). 이는 위의 결과와 잘 부합합니다. 즉, 임베딩이 존재하는 환경에서 모델은 물리적 특성을 거의 활용하지 않습니다.
+
 ---
 
 # Test Log
